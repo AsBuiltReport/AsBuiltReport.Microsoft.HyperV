@@ -20,9 +20,6 @@
         <img src="https://img.shields.io/github/contributors/AsBuiltReport/AsBuiltReport.Microsoft.HyperV.svg?color=012456"/></a>
 </p>
 
-<p align="center">
-    <a href='https://ko-fi.com/B0B7DDGZ7' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://ko-fi.com/img/githubbutton_sm.svg' border='0' alt='Want to keep alive this project? Support me on Ko-fi' /></a>
-</p>
 <!-- ********** DO NOT EDIT THESE LINKS ********** -->
 
 Microsoft Hyper-V As Built Report is a PowerShell module which works in conjunction with [AsBuiltReport.Core](https://github.com/AsBuiltReport/AsBuiltReport.Core).
@@ -57,7 +54,7 @@ The Microsoft Hyper-V As Built Report supports the following versions;
 - Azure Local (formerly Azure Stack HCI)
 
 > [!NOTE]
-> Version 0.4.5 is an early development release and has only been tested against a few clusters.
+> Version 0.4.6 is an early development release and has only been tested against a few clusters.
 
 ### PowerShell
 This report is compatible with the following PowerShell versions;
