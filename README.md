@@ -25,9 +25,6 @@
 </p>
 <!-- ********** DO NOT EDIT THESE LINKS ********** -->
 
-<!-- ********** REMOVE THIS MESSAGE WHEN THE MODULE IS FUNCTIONAL ********** -->
-## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/in-development.svg" alt="" width="24" height="24" align="top"> THIS ASBUILTREPORT MODULE IS CURRENTLY IN DEVELOPMENT AND MIGHT NOT YET BE FUNCTIONAL
-
 Microsoft Hyper-V As Built Report is a PowerShell module which works in conjunction with [AsBuiltReport.Core](https://github.com/AsBuiltReport/AsBuiltReport.Core).
 
 [AsBuiltReport](https://github.com/AsBuiltReport/AsBuiltReport) is an open-sourced community project which utilises PowerShell to produce as-built documentation in multiple document formats for multiple vendors and technologies.
@@ -60,7 +57,7 @@ The Microsoft Hyper-V As Built Report supports the following versions;
 - Azure Local (formerly Azure Stack HCI)
 
 > [!NOTE]
-> Version 0.4.4 is an early development release and has only been tested against a few clusters.
+> Version 0.4.5 is an early development release and has only been tested against a few clusters.
 
 ### PowerShell
 This report is compatible with the following PowerShell versions;
@@ -101,11 +98,20 @@ A member of the local Administrators group on every documented host. Several Hyp
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/module-installation.svg" alt="" width="24" height="24" align="top"> Module Installation
 
+### PowerShell
+```powershell
+# Install
+Install-Module -Name AsBuiltReport.Microsoft.HyperV -Scope CurrentUser
+
+# Update
+Update-Module -Name AsBuiltReport.Microsoft.HyperV
+```
+
 > [!NOTE]
 > The module is not yet published to the PowerShell Gallery. Until then, install it from GitHub as described below.
 
-### Quick Start (GitHub)
-Run the following on the machine that generates the report (not on the Hyper-V hosts), in Windows PowerShell 5.1 or PowerShell 7. Nothing is installed on the documented hosts.
+### GitHub
+If you are unable to use the PowerShell Gallery, you can still install the module manually. Run the following on the machine that generates the report (not on the Hyper-V hosts), in Windows PowerShell 5.1 or PowerShell 7. Nothing is installed on the documented hosts.
 
 **1. Install AsBuiltReport.Core** from the PowerShell Gallery:
 ```powershell
@@ -151,7 +157,7 @@ On the first run, `New-AsBuiltReport` asks for the general AsBuiltReport setting
 
 **Uninstall:** delete the `AsBuiltReport.Microsoft.HyperV` folder from the module folder used in step 2.
 
-### Manual Installation
+#### Offline Installation
 If the reporting machine has no internet access:
 
 1. Download the [code package](https://github.com/ex0th/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip) on another machine and install `AsBuiltReport.Core` there with `Save-Module -Name AsBuiltReport.Core -Path <folder>` (this also saves its dependencies).
@@ -161,17 +167,7 @@ If the reporting machine has no internet access:
     ```powershell
     Get-ChildItem -Path "$([Environment]::GetFolderPath('MyDocuments'))\WindowsPowerShell\Modules" -Recurse -File | Unblock-File
     ```
-5. Close and reopen the PowerShell window and continue with step 3 of the Quick Start.
-
-### PowerShell Gallery
-Once the module is published:
-```powershell
-# Install
-Install-Module -Name AsBuiltReport.Microsoft.HyperV -Scope CurrentUser
-
-# Update
-Update-Module -Name AsBuiltReport.Microsoft.HyperV
-```
+5. Close and reopen the PowerShell window and continue with step 3 of the GitHub installation above.
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/configuration.svg" alt="" width="24" height="24" align="top"> Configuration
 
@@ -307,6 +303,17 @@ The **Healthcheck** schema is used to toggle health checks on or off.
 | VirtualMachines.ConfigurationVersion | true / false | true | Highlights virtual machines with a configuration version below the host default | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | VirtualMachines.NetworkDisconnected | true / false | true | Highlights virtual machines with network adapters that are not connected to a switch | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 
+### Report Structure
+
+The report follows the PScribo conventions used across AsBuiltReport modules, so exported documents can be processed by other tools:
+
+- With `-EnableHealthCheck`, the last section of every cluster or host is the `Health Check Summary` with one row per finding and the columns `Area`, `Severity`, `Finding` and `Recommendation` (translated in other report languages). The sections contain the same findings below the tables they highlight.
+- Tables that describe hosts have a `Host` or `Node` column with the node names as listed in `Cluster Nodes`.
+
+- All headings are numbered. Sections are never excluded from the table of contents.
+- Every table has a caption in the format `Table <n> - <Section> - <Object>`, for example `Table 3 - Cluster Nodes - CLU01`.
+- List tables contain a single object, because PScribo removes captions from list tables with more than one row.
+
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/examples.svg" alt="" width="24" height="24" align="top"> Examples
 <!-- ********** Add some examples. Use other AsBuiltReport modules as a guide. ********** -->
 
@@ -322,18 +329,13 @@ PS C:\> New-AsBuiltReport -Report Microsoft.HyperV -Target 'hv01.example.com','c
 PS C:\> New-AsBuiltReport -Report Microsoft.HyperV -Target 'cluster01.example.com' -UseInteractiveAuth -Format Html -OutputFolderPath 'C:\Reports'
 ```
 
-## Report Structure
+## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/sample-reports.svg" alt="" width="24" height="24" align="top"> Sample Reports
+Sample reports in Word, HTML and Text format are in the [Samples](Samples) folder.
 
-The report follows the PScribo conventions used across AsBuiltReport modules, so exported documents can be processed by other tools:
+## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/known-issues.svg" alt="" width="24" height="24" align="top"> Known Issues
+- The module has been tested against Storage Spaces Direct clusters (lab and production) and standalone hosts. Clusters with shared block storage (iSCSI, Fibre Channel, SAS), SMB storage, SET, RDMA and DCB are covered by unit tests only. Feedback from such environments is welcome.
+- The SMB connections of the Hyper-V service may not be visible to the reporting session. The dialect and continuous availability of a share are then shown as `--`.
+- Text output in Windows PowerShell 5.1 may not show non-ASCII characters (for example German umlauts) correctly.
+- The date on the cover page follows the culture of the reporting machine (AsBuiltReport.Core).
 
-- With `-EnableHealthCheck`, the last section of every cluster or host is the `Health Check Summary` with one row per finding and the columns `Area`, `Severity`, `Finding` and `Recommendation` (translated in other report languages). The sections contain the same findings below the tables they highlight.
-- Tables that describe hosts have a `Host` or `Node` column with the node names as listed in `Cluster Nodes`.
-
-- All headings are numbered. Sections are never excluded from the table of contents.
-- Every table has a caption in the format `Table <n> - <Section> - <Object>`, for example `Table 3 - Cluster Nodes - CLU01`.
-- List tables contain a single object, because PScribo removes captions from list tables with more than one row.
-
-## Roadmap
-
-All planned sections are implemented. Ideas and requests are welcome as GitHub issues.
-
+Ideas and requests are welcome as GitHub issues.

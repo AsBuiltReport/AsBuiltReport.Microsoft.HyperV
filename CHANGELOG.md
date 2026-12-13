@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ##### This project is community maintained and has no sponsorship from Microsoft, its employees or any of its affiliates.
 
+## [0.4.5] - 2026-12-13
+
+### Changed
+
+- Virtual machine details (InfoLevel VirtualMachines 2) have the sub-sections Virtual Hard Disks and Network Adapters; a virtual machine without disks or adapters states this instead of omitting the table
+- README aligned to the current Plaster template: installation in template order (PowerShell, then GitHub), sections Sample Reports and Known Issues, in-development banner removed
+
 ## [0.4.4] - 2026-12-10
 
 ### Added
