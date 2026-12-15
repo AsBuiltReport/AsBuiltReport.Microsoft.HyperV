@@ -12,7 +12,7 @@
     RootModule = 'AsBuiltReport.Microsoft.HyperV.psm1'
 
     # Version number of this module.
-    ModuleVersion = '0.4.6'
+    ModuleVersion = '1.0.0'
 
     # Supported PSEditions
     CompatiblePSEditions = @('Desktop', 'Core')

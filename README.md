@@ -53,9 +53,6 @@ The Microsoft Hyper-V As Built Report supports the following versions;
 - Windows Server 2016, 2019, 2022 and 2025 with the Hyper-V role (standalone and failover cluster)
 - Azure Local (formerly Azure Stack HCI)
 
-> [!NOTE]
-> Version 0.4.6 is an early development release and has only been tested against a few clusters.
-
 ### PowerShell
 This report is compatible with the following PowerShell versions;
 
@@ -104,9 +101,6 @@ Install-Module -Name AsBuiltReport.Microsoft.HyperV -Scope CurrentUser
 Update-Module -Name AsBuiltReport.Microsoft.HyperV
 ```
 
-> [!NOTE]
-> The module is not yet published to the PowerShell Gallery. Until then, install it from GitHub as described below.
-
 ### GitHub
 If you are unable to use the PowerShell Gallery, you can still install the module manually. Run the following on the machine that generates the report (not on the Hyper-V hosts), in Windows PowerShell 5.1 or PowerShell 7. Nothing is installed on the documented hosts.
 
@@ -122,7 +116,7 @@ Install-Module -Name AsBuiltReport.Core -Scope CurrentUser
 
 $Zip = Join-Path $env:TEMP 'AsBuiltReport.Microsoft.HyperV.zip'
 $Extract = Join-Path $env:TEMP 'AsBuiltReport.Microsoft.HyperV'
-Invoke-WebRequest -Uri 'https://github.com/ex0th/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip' -OutFile $Zip
+Invoke-WebRequest -Uri 'https://github.com/AsBuiltReport/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip' -OutFile $Zip
 Expand-Archive -Path $Zip -DestinationPath $Extract -Force
 
 # Windows PowerShell 5.1 and PowerShell 7 use different user module folders
@@ -157,7 +151,7 @@ On the first run, `New-AsBuiltReport` asks for the general AsBuiltReport setting
 #### Offline Installation
 If the reporting machine has no internet access:
 
-1. Download the [code package](https://github.com/ex0th/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip) on another machine and install `AsBuiltReport.Core` there with `Save-Module -Name AsBuiltReport.Core -Path <folder>` (this also saves its dependencies).
+1. Download the [code package](https://github.com/AsBuiltReport/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip) on another machine and install `AsBuiltReport.Core` there with `Save-Module -Name AsBuiltReport.Core -Path <folder>` (this also saves its dependencies).
 2. Copy the folders to the reporting machine and extract the zip file.
 3. Copy the folder `AsBuiltReport.Microsoft.HyperV` (the inner one, containing the `.psd1` file) and the saved modules to a path listed in `$env:PSModulePath`, for example `Documents\WindowsPowerShell\Modules`. The folder name must stay `AsBuiltReport.Microsoft.HyperV`.
 4. Unblock the downloaded files:
