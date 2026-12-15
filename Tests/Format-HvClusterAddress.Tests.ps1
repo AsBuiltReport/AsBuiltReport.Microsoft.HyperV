@@ -3,7 +3,10 @@
 # Run from the repository root: Invoke-Pester -Path .\Tests\Format-HvClusterAddress.Tests.ps1
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private\Helpers.ps1')
+    # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
+    foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
+        . $HelperFile.FullName
+    }
 }
 
 Describe 'Format-HvClusterAddress' {

@@ -62,9 +62,9 @@ Describe 'Localization data' {
 
     It 'provides a label for every detection check' {
         $Section = $script:Template['GetAbrHvEnvironmentType']
-        $HelperText = Get-Content -Path (Join-Path $script:ModuleFolder 'Src\Private\Helpers.ps1') -Raw
-        # Only the evidence of the environment detection; other helpers return findings with their own Check names.
-        $HelperText = [regex]::Match($HelperText, '(?s)function Resolve-HvEnvironmentType \{.*?(?=\r?\nfunction )').Value
+        $HelperText = Get-Content -Path (Join-Path $script:ModuleFolder 'Src\Private\Resolve-HvEnvironmentType.ps1') -Raw
+        # The file holds only the environment detection; other helpers return findings with their own Check names.
+        $HelperText = [regex]::Match($HelperText, '(?s)function Resolve-HvEnvironmentType \{.*').Value
         $HelperText | Should -Not -BeNullOrEmpty
         $Checks = @([regex]::Matches($HelperText, "Check = '(?<check>\w+)'") | ForEach-Object { $_.Groups['check'].Value }) +
             @([regex]::Matches($HelperText, "'(?<check>ClusteredDisk|DataDisk)'") | ForEach-Object { $_.Groups['check'].Value }) |
@@ -77,7 +77,7 @@ Describe 'Localization data' {
 
     It 'provides a translation for every evidence value key' {
         $Section = $script:Template['GetAbrHvEnvironmentType']
-        $HelperText = Get-Content -Path (Join-Path $script:ModuleFolder 'Src\Private\Helpers.ps1') -Raw
+        $HelperText = Get-Content -Path (Join-Path $script:ModuleFolder 'Src\Private\Resolve-HvEnvironmentType.ps1') -Raw
         # Literal keys plus the keys assigned through variables ($Membership, $RoleState).
         $ValueKeys = @([regex]::Matches($HelperText, "ValueKey = '(?<key>\w+)'") | ForEach-Object { $_.Groups['key'].Value }) +
             @('Cluster', 'None', 'Installed', 'NotInstalled') | Sort-Object -Unique
