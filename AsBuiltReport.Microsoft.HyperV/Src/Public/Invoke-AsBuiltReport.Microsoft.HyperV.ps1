@@ -35,6 +35,17 @@
         [Switch] $UseInteractiveAuth
     )
 
+    # Shared state in module scope. The section functions read these variables instead of querying the hosts
+    # again, which avoids repeated remoting.
+    #   Report, InfoLevel, Options, TextInfo  report configuration of the current run (set below)
+    #   HvClusterSession   PSSession to the cluster, or $null for a standalone host
+    #   HvNodeSessions     PSSession per node FQDN; one session per host avoids the Kerberos double hop
+    #   HvNodeFacts        facts of every node from Get-HvNodeFact, collected once during discovery
+    #   HvEnvironment      environment type and storage topology from Resolve-HvEnvironmentType
+    #   HvObjectName       short name of the cluster or host, used in table names
+    #   HvHealthFindings   health check findings of the target, listed in the Health Check Summary
+    # The per-target variables are set before each target and cleared in its finally block.
+
     # Display report module information using Core function
     Write-ReportModuleInfo -ModuleName 'Microsoft.HyperV'
 
@@ -219,6 +230,13 @@
             foreach ($OpenSession in $OpenSessions) {
                 Remove-PSSession -Session $OpenSession -ErrorAction SilentlyContinue
             }
+            # Clear the per-target state, so that nothing of this target remains in module scope.
+            $script:HvClusterSession = $null
+            $script:HvNodeSessions = [ordered]@{}
+            $script:HvNodeFacts = @()
+            $script:HvEnvironment = $null
+            $script:HvObjectName = $null
+            $script:HvHealthFindings = $null
         }
     }
     #endregion foreach loop
