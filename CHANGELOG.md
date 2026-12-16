@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Shared disks of arrays whose serial numbers differ between `Get-Disk` and the MPIO driver (for example HPE 3PAR) were shown as not claimed by MPIO and raised the single path health check: the claim is now detected by the MPIO device path, the number of paths is assigned through `mpclaim -s -d` or normalised serial numbers, and a claimed disk with an unknown number of paths shows "Claimed, path count unknown" without a warning
 - MPIO supported hardware no longer lists the Windows placeholder "Vendor 8 Product 16" and names the automatic claim of iSCSI disks
-- The RDMA type of adapters without the `*NetworkDirectTechnology` setting (for example NVIDIA/Mellanox ConnectX) is derived from a RoCE mode setting or the adapter model and marked as derived, so the RoCE PFC health check applies to them
+- The RDMA type of adapters whose `*NetworkDirectTechnology` setting is missing or has no value (for example NVIDIA/Mellanox ConnectX) is derived from a RoCE mode setting or the adapter model and marked as derived, so the RoCE PFC health check applies to them
 - The health check for nodes that own no roles only applies with at least as many roles as nodes that are up
 - German translations of the disk usage Auto-Select and Manual-Select are distinct from the service start types Automatic and Manual
 

@@ -93,11 +93,12 @@
                                 $Rdma = $RdmaAdapters | Where-Object { $_.Name -eq $Adapter.Name } | Select-Object -First 1
                                 $RdmaType = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -RegistryKeyword '*NetworkDirectTechnology' -ErrorAction SilentlyContinue |
                                     Select-Object -First 1
-                                # Drivers without *NetworkDirectTechnology (for example NVIDIA/Mellanox ConnectX) may offer a RoCE mode setting instead.
+                                # Some drivers (for example NVIDIA/Mellanox ConnectX) list *NetworkDirectTechnology without a value or not at all;
+                                # they may offer a RoCE mode setting instead. Other RoCE settings (frame size, DSCP) say nothing about the version.
                                 $RdmaMode = $null
-                                if ($Rdma -and -not $RdmaType) {
+                                if ($Rdma -and -not ($RdmaType -and [string](@($RdmaType.RegistryValue) | Select-Object -First 1))) {
                                     $RdmaMode = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -AllProperties -ErrorAction SilentlyContinue | Where-Object {
-                                        [string]$_.DisplayName -match 'RoCE|RDMA Mode|NetworkDirect Technology' -or [string]$_.RegistryKeyword -match 'RoceMode|RdmaMode'
+                                        [string]$_.DisplayName -match 'RoCE\s*Mode|RDMA\s*Mode' -or [string]$_.RegistryKeyword -match 'RoceMode|RdmaMode'
                                     } | Select-Object -First 1
                                 }
                                 $Jumbo = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -RegistryKeyword '*JumboPacket' -ErrorAction SilentlyContinue |
