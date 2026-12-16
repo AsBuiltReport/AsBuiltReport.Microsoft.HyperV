@@ -321,7 +321,7 @@ PS C:\> New-AsBuiltReport -Report Microsoft.HyperV -Target 'cluster01.example.co
 ```
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/sample-reports.svg" alt="" width="24" height="24" align="top"> Sample Reports
-Sample reports in Word, HTML and Text format are in the [Samples](Samples) folder.
+Sample reports in Word and HTML format are in the [Samples](Samples) folder.
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/known-issues.svg" alt="" width="24" height="24" align="top"> Known Issues
 - The module has been tested against Storage Spaces Direct clusters (lab and production) and standalone hosts. Clusters with shared block storage (iSCSI, Fibre Channel, SAS), SMB storage, SET, RDMA and DCB are covered by unit tests only. Feedback from such environments is welcome.

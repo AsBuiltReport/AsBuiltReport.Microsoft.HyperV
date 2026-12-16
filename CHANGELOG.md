@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - iSCSI initiator of every host (InfoLevel Storage3Tier 1) in the shared block storage section: initiator name, state and start type of the iSCSI Initiator service, number of targets and sessions; the operational status of the software initiator port is left out, because it often reports Port Error while all sessions are connected
 - Health checks (Storage3Tier.IscsiSession): a different number of sessions per target between the cluster nodes, and an iSCSI Initiator service that is not running or does not start automatically
 - Helper `Resolve-HvIscsiInitiator` with Pester tests
+- Sample reports (Word and HTML) of a two-node Storage Spaces Direct cluster in the `Samples` folder
 
 ### Changed
 
