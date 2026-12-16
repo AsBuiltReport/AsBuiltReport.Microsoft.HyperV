@@ -77,11 +77,6 @@
     #region foreach loop
     foreach ($System in $Target) {
 
-        # Kerberos needs a DNS name, and node FQDNs are derived from the cluster DNS domain.
-        if ($System -match '^\d{1,3}(\.\d{1,3}){3}$' -or $System -notmatch '\.') {
-            throw ($LocalizedData.FqdnRequired -f $System)
-        }
-
         $TargetSession = $null
         $script:HvClusterSession = $null
         $script:HvNodeSessions = [ordered]@{}
@@ -92,6 +87,11 @@
         $script:HvHealthFindings = New-Object -TypeName System.Collections.Generic.List[Object]
 
         try {
+            # Kerberos needs a DNS name, and node FQDNs are derived from the cluster DNS domain. An invalid target
+            # is reported under its own heading by the catch block; the remaining targets are still documented.
+            if (-not (Test-HvTargetName -Name $System)) {
+                throw ($LocalizedData.FqdnRequired -f $System)
+            }
             Write-PScriboMessage ($LocalizedData.Connecting -f $System)
             $TargetSession = Connect-HvNode -ComputerName $System @ConnectParams
 
