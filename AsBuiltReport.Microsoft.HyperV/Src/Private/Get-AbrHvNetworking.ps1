@@ -399,7 +399,7 @@
                         Enabled = $Healthcheck.Networking.RocePfc
                         Targets = @(@{ Table = $AdapterObj; KeyColumn = $LocalizedData.AdapterName; Column = $LocalizedData.RdmaType })
                         Finding = $LocalizedData.RocePfcMigrationFinding
-                        Recommendation = $LocalizedData.RocePfcBP
+                        Recommendation = $LocalizedData.RocePfcMigrationBP
                     }
                     DcbxWilling = @{
                         Enabled = $Healthcheck.Networking.DcbxWilling

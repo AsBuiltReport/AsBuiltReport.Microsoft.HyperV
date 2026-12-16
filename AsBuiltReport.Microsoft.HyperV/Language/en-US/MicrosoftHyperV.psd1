@@ -692,6 +692,7 @@ GetAbrHvLiveMigration = ConvertFrom-StringData @'
     DcbTrafficClassBP = Create an ETS traffic class for the SMB priority and for the cluster heartbeat priority, so that storage and cluster traffic keep their bandwidth under load.
     RocePfcFinding = The following RoCE adapters use RDMA without priority flow control (PFC) or with DCB disabled on the adapter: {0}.
     RocePfcBP = RoCE requires a lossless network: configure PFC and ETS for the SMB Direct priority on the hosts and the switches, or use iWARP adapters or disable RDMA on these adapters.
+    RocePfcMigrationBP = RoCE requires a lossless network, also for the live migration traffic over SMB Direct: configure PFC and ETS for the SMB Direct priority on the hosts and the switches, or use iWARP adapters, or disable RDMA on these adapters or set live migration to compression.
     RocePfcMigrationFinding = The following RoCE adapters use RDMA without priority flow control (PFC) or with DCB disabled on the adapter, while live migration uses SMB and therefore runs over RDMA: {0}.
     DcbxWillingFinding = The following hosts accept DCB settings from the network switch (DCBX willing): {0}.
     DcbxWillingBP = Windows Server does not support DCBX; set the willing mode to false so that the host keeps its own configuration.

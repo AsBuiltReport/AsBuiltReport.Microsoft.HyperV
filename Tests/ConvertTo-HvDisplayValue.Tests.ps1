@@ -23,7 +23,7 @@ Describe 'ConvertTo-HvDisplayValue' {
             @{ Value = 'Up'; Expected = 'Aktiv' }
             @{ Value = 'NotInitiated'; Expected = 'Nicht gestartet' }
             @{ Value = 'Minor failure'; Expected = 'Geringfügiger Fehler' }
-            @{ Value = 'Auto-Select'; Expected = 'Automatisch' }
+            @{ Value = 'Auto-Select'; Expected = 'Automatische Auswahl' }
             @{ Value = 'StorageScaleUnit'; Expected = 'Speicherknoten' }
         ) {
             param ($Value, $Expected)
