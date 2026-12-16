@@ -2,8 +2,14 @@
 #
 # Run from the repository root: Invoke-Pester -Path .\Tests\Resolve-HvNetworkFinding.Tests.ps1
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The New-* test helpers only build in-memory test objects')]
+param ()
+
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private\Helpers.ps1')
+    # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
+    foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
+        . $HelperFile.FullName
+    }
 
     # Converged host: SET switch over two RoCEv2 adapters, two mapped RDMA vNICs on the storage network,
     # PFC on priority 3 and ETS classes for SMB (3) and the cluster heartbeat (7).

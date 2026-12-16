@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ##### This project is community maintained and has no sponsorship from Microsoft, its employees or any of its affiliates.
 
+## [1.0.0] - 2026-12-15
+
+### Added
+
+- iSCSI initiator of every host (InfoLevel Storage3Tier 1) in the shared block storage section: initiator name, state and start type of the iSCSI Initiator service, number of targets and sessions; the operational status of the software initiator port is left out, because it often reports Port Error while all sessions are connected
+- Health checks (Storage3Tier.IscsiSession): a different number of sessions per target between the cluster nodes, and an iSCSI Initiator service that is not running or does not start automatically
+- Helper `Resolve-HvIscsiInitiator` with Pester tests
+- Sample reports (Word and HTML) of a two-node Storage Spaces Direct cluster in the `Samples` folder
+
+### Changed
+
+- First release from the AsBuiltReport organisation repository and to the PowerShell Gallery
+- `Helpers.ps1` split into one file per function under `Src/Private`, named after the function; the unit tests load every helper file
+- Non-persistent iSCSI sessions to the same target are counted in the finding instead of being repeated; the target portal table no longer repeats the initiator name
+- README: installation links point to the AsBuiltReport organisation; the notes on the early development release and the missing PowerShell Gallery package are removed
+- Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only
+- PSScriptAnalyzer warnings in the test scripts suppressed with a justification (`New-*` test helpers that only build in-memory objects, `Write-Host` in the console test runner)
+
+## [0.4.6] - 2026-12-13
+
+### Removed
+
+- Sponsorship button (README and FUNDING.yml)
+
+## [0.4.5] - 2026-12-13
+
+### Changed
+
+- Virtual machine details (InfoLevel VirtualMachines 2) have the sub-sections Virtual Hard Disks and Network Adapters; a virtual machine without disks or adapters states this instead of omitting the table
+- README aligned to the current Plaster template: installation in template order (PowerShell, then GitHub), sections Sample Reports and Known Issues, in-development banner removed
+
 ## [0.4.4] - 2026-12-10
 
 ### Added

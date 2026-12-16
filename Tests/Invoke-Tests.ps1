@@ -19,6 +19,7 @@
     .\Invoke-Tests.ps1 -CodeCoverage -OutputFormat NUnitXml
 #>
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Console test runner that writes coloured status output')]
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]

@@ -3,12 +3,12 @@
     .SYNOPSIS
         Used by As Built Report to document shared block storage (3-tier) of a cluster or host.
     .DESCRIPTION
-        Documents the iSCSI sessions, Fibre Channel initiator ports, the Multipath I/O configuration, the
-        shared disks with their number of paths and the physical disk resources of the cluster.
-        InfoLevel 2 adds the iSCSI target portals and initiator names, further MPIO settings and the
-        supported hardware list.
+        Documents the iSCSI initiator and sessions, Fibre Channel initiator ports, the Multipath I/O
+        configuration, the shared disks with their number of paths and the physical disk resources of the cluster.
+        InfoLevel 2 adds the iSCSI target portals, further MPIO settings and the supported hardware list.
         Health checks highlight shared disks with a single path or without MPIO, iSCSI sessions that are not
-        connected or not persistent, and cluster disks that are not online.
+        connected or not persistent, a different number of iSCSI sessions per target between the nodes, an
+        iSCSI Initiator service that does not start automatically, and cluster disks that are not online.
     .NOTES
         Version:        0.1.0
         Author:         Silas Süßmilch
@@ -92,7 +92,12 @@
 
                         $IscsiSessions = @()
                         $IscsiPortals = @()
+                        $IscsiService = $null
                         if ($HasIscsi) {
+                            $Service = Get-Service -Name 'MSiSCSI' -ErrorAction SilentlyContinue
+                            if ($Service) {
+                                $IscsiService = [PSCustomObject]@{ Status = [string]$Service.Status; StartType = [string]$Service.StartType }
+                            }
                             $IscsiSessions = @(Get-IscsiSession -ErrorAction SilentlyContinue | ForEach-Object {
                                     $Session = $_
                                     $Connections = @(Get-IscsiConnection -IscsiSession $Session -ErrorAction SilentlyContinue)
@@ -122,6 +127,7 @@
                             Disks = $Disks
                             IscsiSessions = $IscsiSessions
                             IscsiPortals = $IscsiPortals
+                            IscsiService = $IscsiService
                             IscsiInitiator = [string[]]@($InitiatorPorts | Where-Object { [string]$_.ConnectionType -eq 'iSCSI' } |
                                     ForEach-Object { [string]$_.NodeAddress })
                             FcPorts = @($InitiatorPorts | Where-Object { [string]$_.ConnectionType -match '^Fibre ?Channel$' } | ForEach-Object {
@@ -164,9 +170,26 @@
                             $_ | Add-Member -MemberType NoteProperty -Name 'NodeName' -Value $HostItem.NodeName -PassThru
                         }
                     })
+                $InitiatorFindings = @(Resolve-HvIscsiInitiator -StorageData $StorageData -IsCluster:$IsCluster)
                 #endregion Collection
 
                 #region Objects
+                # The operational status of the software initiator port is left out: it often reports 'Port Error'
+                # while all sessions are connected, because the port has no link state of its own.
+                $InitiatorObj = @(foreach ($HostItem in $StorageData) {
+                        $Sessions = @($HostItem.IscsiSessions | Where-Object { $_ })
+                        if ($Sessions.Count -eq 0 -and @($HostItem.IscsiPortals | Where-Object { $_ }).Count -eq 0) {
+                            continue
+                        }
+                        [PSCustomObject][ordered]@{
+                            $LocalizedData.HostName = $HostItem.NodeName
+                            $LocalizedData.InitiatorName = ConvertTo-HvDisplayValue $HostItem.IscsiInitiator
+                            $LocalizedData.ServiceStatus = $(if ($HostItem.IscsiService) { ConvertTo-HvDisplayValue $HostItem.IscsiService.Status -Label } else { '--' })
+                            $LocalizedData.StartType = $(if ($HostItem.IscsiService) { ConvertTo-HvDisplayValue $HostItem.IscsiService.StartType -Label } else { '--' })
+                            $LocalizedData.Targets = @($Sessions | ForEach-Object { [string]$_.TargetNodeAddress } | Sort-Object -Unique).Count
+                            $LocalizedData.Sessions = $Sessions.Count
+                        }
+                    })
                 $SessionObj = @(foreach ($HostItem in $StorageData) {
                         foreach ($Session in @($HostItem.IscsiSessions | Sort-Object -Property TargetNodeAddress)) {
                             [PSCustomObject][ordered]@{
@@ -186,7 +209,6 @@
                             foreach ($Portal in @($HostItem.IscsiPortals)) {
                                 [PSCustomObject][ordered]@{
                                     $LocalizedData.HostName = $HostItem.NodeName
-                                    $LocalizedData.InitiatorName = ConvertTo-HvDisplayValue $HostItem.IscsiInitiator
                                     $LocalizedData.Portal = '{0}:{1}' -f $Portal.Address, $Portal.Port
                                     $LocalizedData.InitiatorAddress = ConvertTo-HvDisplayValue $Portal.InitiatorAddress
                                 }
@@ -271,6 +293,16 @@
                             Set-Style -Style $Finding.Severity -Property $Column
                     }
                 }
+                $ShowInitiatorCheck = ($Healthcheck.Storage3Tier.IscsiSession -and $InitiatorFindings.Count -gt 0)
+                if ($ShowInitiatorCheck) {
+                    foreach ($Finding in @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiServiceState' })) {
+                        $InitiatorObj | Where-Object { $_.$($LocalizedData.HostName) -eq $Finding.NodeName } |
+                            Set-Style -Style Warning -Property $LocalizedData.ServiceStatus, $LocalizedData.StartType
+                    }
+                    if (@($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiUnevenSessions' }).Count -gt 0) {
+                        $InitiatorObj | Set-Style -Style Warning -Property $LocalizedData.Sessions
+                    }
+                }
                 $DiskIssues = @($ClusterDisks | Where-Object { (ConvertTo-HvResourceSeverity $_.State) -ne 'Ok' })
                 $ShowClusterDiskCheck = ($Healthcheck.Storage3Tier.ClusterDiskState -and $DiskIssues.Count -gt 0)
                 if ($ShowClusterDiskCheck) {
@@ -279,10 +311,13 @@
                             Set-Style -Style (ConvertTo-HvResourceSeverity $Disk.State) -Property $LocalizedData.State
                     }
                 }
+                # One entry per object and host; several sessions to the same target are counted instead of repeated.
                 $FindingList = {
                     param ([String[]] $CheckNames)
-                    (@($Findings | Where-Object { $_.Check -in $CheckNames } | ForEach-Object {
-                                if ($_.Object) { '{0} ({1})' -f $_.Object, $_.NodeName } else { $_.NodeName }
+                    (@($Findings | Where-Object { $_.Check -in $CheckNames } | Group-Object -Property Object, NodeName | ForEach-Object {
+                                $First = $_.Group[0]
+                                $Where = if ($_.Count -gt 1) { '{0}, {1}x' -f $First.NodeName, $_.Count } else { $First.NodeName }
+                                if ($First.Object) { '{0} ({1})' -f $First.Object, $Where } else { $Where }
                             }) -join ', ')
                 }
                 #endregion Health checks
@@ -293,6 +328,30 @@
 
                     if ($SessionObj.Count -gt 0 -or $PortalObj.Count -gt 0) {
                         Section -Style Heading3 $LocalizedData.HeadingIscsi {
+                            if ($InitiatorObj.Count -gt 0) {
+                                $TableParams = @{
+                                    Name = "$($LocalizedData.TableIscsiInitiator) - $HvObjectName"
+                                    List = $false
+                                    ColumnWidths = 15, 41, 12, 12, 10, 10
+                                }
+                                if ($Report.ShowTableCaptions) {
+                                    $TableParams['Caption'] = "- $($TableParams.Name)"
+                                }
+                                $InitiatorObj | Table @TableParams
+                                if ($ShowInitiatorCheck) {
+                                    Paragraph $LocalizedData.HealthCheck -Bold -Underline
+                                    BlankLine
+                                    $ServiceHosts = @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiServiceState' } | ForEach-Object { $_.NodeName })
+                                    if ($ServiceHosts.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiServiceFinding -f ($ServiceHosts -join ', ')) -Recommendation $LocalizedData.IscsiServiceBP
+                                    }
+                                    $Uneven = @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiUnevenSessions' } | ForEach-Object { '{0} ({1})' -f $_.Object, $_.NodeName })
+                                    if ($Uneven.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiUnevenFinding -f ($Uneven -join '; ')) -Recommendation $LocalizedData.IscsiUnevenBP
+                                    }
+                                }
+                                BlankLine
+                            }
                             if ($SessionObj.Count -gt 0) {
                                 $TableParams = @{
                                     Name = "$($LocalizedData.TableIscsiSessions) - $HvObjectName"
@@ -321,7 +380,7 @@
                                 $TableParams = @{
                                     Name = "$($LocalizedData.TableIscsiPortals) - $HvObjectName"
                                     List = $false
-                                    ColumnWidths = 18, 42, 20, 20
+                                    ColumnWidths = 30, 35, 35
                                 }
                                 if ($Report.ShowTableCaptions) {
                                     $TableParams['Caption'] = "- $($TableParams.Name)"
