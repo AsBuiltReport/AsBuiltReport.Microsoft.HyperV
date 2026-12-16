@@ -39,7 +39,7 @@
     RequiredModules = @(
         @{
             ModuleName    = 'AsBuiltReport.Core'
-            ModuleVersion = '1.6.4'
+            ModuleVersion = '1.6.5'
         }
     )
 
