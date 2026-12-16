@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Health checks (Storage3Tier.IscsiSession): a different number of sessions per target between the cluster nodes, and an iSCSI Initiator service that is not running or does not start automatically
 - Helper `Resolve-HvIscsiInitiator` with Pester tests
 - Sample reports (Word and HTML) of a two-node Storage Spaces Direct cluster in the `Samples` folder
+- iSCSI sessions show the authentication (CHAP), header and data digests and the bound initiator address; the session table is sorted by host, target, initiator address and target address
+- iSCSI path overview per host and target with the sessions per initiator network (cluster network or subnet); health check for targets that a host reaches over a single initiator network, disconnected sessions are highlighted
+- iSCSI network interfaces with IPv4 MTU, jumbo packet and DNS registration; health check `Storage3Tier.IscsiAdapter` for interfaces without jumbo frames or with DNS registration
+- Load balance policy of every shared disk (from `mpclaim -s -d`, read only)
+- Health check for RoCE adapters without PFC on hosts whose live migration uses SMB
+- Helpers `Resolve-HvMpioDisk`, `Format-HvMpioHardware`, `Resolve-HvIscsiPath`, `Resolve-HvIscsiAdapter` and `Resolve-HvRdmaType` with Pester tests
 
 ### Changed
 
@@ -24,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: installation links point to the AsBuiltReport organisation; the notes on the early development release and the missing PowerShell Gallery package are removed
 - Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only
 - PSScriptAnalyzer warnings in the test scripts suppressed with a justification (`New-*` test helpers that only build in-memory objects, `Write-Host` in the console test runner)
+
+### Fixed
+
+- Shared disks of arrays whose serial numbers differ between `Get-Disk` and the MPIO driver (for example HPE 3PAR) were shown as not claimed by MPIO and raised the single path health check: the claim is now detected by the MPIO device path, the number of paths is assigned through `mpclaim -s -d` or normalised serial numbers, and a claimed disk with an unknown number of paths shows "Claimed, path count unknown" without a warning
+- MPIO supported hardware no longer lists the Windows placeholder "Vendor 8 Product 16" and names the automatic claim of iSCSI disks
+- The RDMA type of adapters without the `*NetworkDirectTechnology` setting (for example NVIDIA/Mellanox ConnectX) is derived from a RoCE mode setting or the adapter model and marked as derived, so the RoCE PFC health check applies to them
+- The health check for nodes that own no roles only applies with at least as many roles as nodes that are up
+- German translations of the disk usage Auto-Select and Manual-Select are distinct from the service start types Automatic and Manual
 
 ## [0.4.6] - 2026-12-13
 

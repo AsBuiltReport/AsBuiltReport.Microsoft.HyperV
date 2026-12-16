@@ -4,11 +4,11 @@
         Evaluates the path redundancy and the iSCSI sessions of shared block storage on one host.
     .DESCRIPTION
         Pure function without remote calls. Input properties of StorageData:
-        MpioInstalled, Disks (Number, FriendlyName, BusType, Paths), IscsiSessions (TargetNodeAddress,
-        IsConnected, IsPersistent).
+        MpioInstalled, Disks (Number, FriendlyName, BusType, Paths, optionally Claimed), IscsiSessions
+        (TargetNodeAddress, IsConnected, IsPersistent).
 
-        Paths is the number of MPIO paths of a disk; an empty value means the disk is not claimed by MPIO
-        and has a single path.
+        Paths is the number of MPIO paths of a disk. An empty value means a single path, unless Claimed is
+        'True': MPIO claims the disk, but the number of paths is unknown, which is not rated.
 
         Returns one object per finding with Check, Object and Severity:
         MpioMissing        shared disks exist but the Multipath I/O feature is not installed (Warning)
@@ -35,6 +35,8 @@
         $Paths = 1
         if ($null -ne $Disk.Paths -and [string]$Disk.Paths -ne '') {
             $Paths = [int]$Disk.Paths
+        } elseif ([string]$Disk.Claimed -eq 'True') {
+            continue
         }
         if ($Paths -lt 2) {
             $Name = if ($Disk.FriendlyName) { '{0} ({1})' -f $Disk.Number, $Disk.FriendlyName } else { [string]$Disk.Number }

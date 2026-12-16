@@ -84,6 +84,7 @@
         "Storage3Tier": {
             "PathRedundancy": true,
             "IscsiSession": true,
+            "IscsiAdapter": true,
             "ClusterDiskState": true
         },
         "StorageSMB": {

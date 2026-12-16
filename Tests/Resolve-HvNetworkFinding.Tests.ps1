@@ -358,7 +358,16 @@ Describe 'Resolve-HvNetworkFinding' {
             $Result.Object | Should -Be @('pNIC1', 'pNIC2')
         }
 
-        It 'flags RoCE with DCB disabled on the adapter' {
+        It 'names live migration over SMB for RoCE without PFC' {
+        $Data = New-TestNetworkData
+        $Data.Qos.PfcPriorities = @()
+        $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
+        $Result = @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -like 'RocePfc*' })
+        $Result.Check | Should -Be @('RocePfcMigration', 'RocePfcMigration')
+        $Result.Object | Should -Be @('pNIC1', 'pNIC2')
+    }
+
+    It 'flags RoCE with DCB disabled on the adapter' {
             $Data = New-TestNetworkData
             $Data.Adapters[0].DcbEnabled = 'False'
             @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -eq 'RocePfc' }).Object | Should -Be @('pNIC1')

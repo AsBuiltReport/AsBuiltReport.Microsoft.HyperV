@@ -173,8 +173,15 @@ Describe 'Localization data' {
     It 'provides display strings for the MPIO load balance policies' {
         $Section = $script:Template['GetAbrHvStorage3Tier']
         # Other policies show the raw value.
-        foreach ($Key in 'None', 'FOO', 'RR', 'LQD', 'LB') {
+        foreach ($Key in 'None', 'FOO', 'RR', 'RRWS', 'LQD', 'WP', 'LB') {
             $Section.ContainsKey("Policy$Key") | Should -BeTrue -Because "Policy$Key is rendered for that policy"
+        }
+    }
+
+    It 'provides display strings for every iSCSI authentication type' {
+        $Section = $script:Template['GetAbrHvStorage3Tier']
+        foreach ($Key in 'NONE', 'ONEWAYCHAP', 'MUTUALCHAP') {
+            $Section.ContainsKey("Auth$Key") | Should -BeTrue -Because "Auth$Key is rendered for that authentication type"
         }
     }
 
