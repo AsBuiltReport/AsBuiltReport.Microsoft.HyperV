@@ -41,6 +41,12 @@ Describe 'Resolve-HvRdmaType' {
         $Result.Derived | Should -BeTrue
     }
 
+    It 'falls back to the model when *NetworkDirectTechnology has no value' {
+        $Result = Resolve-HvRdmaType -Technology '' -ModeSetting '' -Description 'Mellanox ConnectX-6 Lx Ethernet Adapter #3'
+        $Result.Type | Should -Be '4'
+        $Result.Derived | Should -BeTrue
+    }
+
     It 'returns an empty type for an unknown adapter' {
         $Result = Resolve-HvRdmaType -Technology '' -ModeSetting '' -Description 'Example 25GbE Adapter'
         $Result.Type | Should -Be ''
