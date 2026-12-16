@@ -2,6 +2,9 @@
 #
 # Run from the repository root: Invoke-Pester -Path .\Tests\Resolve-HvQuorumState.Tests.ps1
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The New-* test helpers only build in-memory test objects')]
+param ()
+
 BeforeAll {
     # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
     foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
