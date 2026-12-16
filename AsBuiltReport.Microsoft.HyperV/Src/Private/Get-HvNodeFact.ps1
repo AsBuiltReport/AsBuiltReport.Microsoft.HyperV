@@ -6,7 +6,6 @@
         Runs read-only queries in the given session. Each probe is isolated so that a missing
         role or module on one host does not hide the remaining facts.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

@@ -10,7 +10,6 @@
         (StateHealthy, StateMinorfailure). Values without a key are shown unchanged. Use -Label only for
         status and setting columns, never for names, so that an object named like a status stays unchanged.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

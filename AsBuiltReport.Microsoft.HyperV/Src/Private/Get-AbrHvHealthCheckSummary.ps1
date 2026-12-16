@@ -7,7 +7,6 @@
         finding and recommendation. Critical findings are listed first. Only rendered when health checks
         are enabled (New-AsBuiltReport -EnableHealthCheck).
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

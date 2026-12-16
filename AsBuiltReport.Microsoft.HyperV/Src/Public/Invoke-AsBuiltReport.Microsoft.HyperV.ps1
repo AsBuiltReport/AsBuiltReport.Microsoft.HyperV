@@ -6,8 +6,17 @@
         Documents the configuration of Microsoft Hyper-V hosts and failover clusters in Word/HTML/Text formats using PScribo.
         A target can be a failover cluster name, any cluster node or a standalone Hyper-V host (FQDN).
         Cluster nodes are discovered automatically and every cluster is documented once.
+    .PARAMETER Target
+        One or more failover clusters, cluster nodes or standalone Hyper-V hosts, each as a fully qualified domain
+        name (FQDN). Several nodes of one cluster are documented as one cluster. A target that is not an FQDN or
+        cannot be documented is named in the report with the reason; the remaining targets are still documented.
+    .PARAMETER Credential
+        The credential used to connect to the targets and to every discovered node with WinRM. The account needs
+        local administrator rights on the hosts.
+    .PARAMETER UseInteractiveAuth
+        Connects with the account of the current PowerShell session (Kerberos) instead of a credential, so no
+        password is needed. New-AsBuiltReport passes it when it is called with -UseInteractiveAuth.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

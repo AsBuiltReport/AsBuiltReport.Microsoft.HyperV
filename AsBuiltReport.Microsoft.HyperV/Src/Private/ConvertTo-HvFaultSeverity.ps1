@@ -6,7 +6,6 @@
         Pure function. Major, critical and fatal faults are Critical, minor faults and degraded or warning
         states are Warning, information is Ok. Accepts the text and the numeric CIM values.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

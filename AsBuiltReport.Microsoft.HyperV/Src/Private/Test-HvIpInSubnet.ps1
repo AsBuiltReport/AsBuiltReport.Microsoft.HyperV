@@ -6,7 +6,6 @@
         Pure function. The address may carry a prefix length ('192.0.2.10/24'); it is ignored.
         Returns $false for IPv6 or invalid values.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

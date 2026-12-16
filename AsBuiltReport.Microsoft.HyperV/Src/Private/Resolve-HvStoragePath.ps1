@@ -16,7 +16,6 @@
         IscsiNotConnected  iSCSI session that is not connected (Critical)
         IscsiNotPersistent iSCSI session that is not restored after a restart (Warning)
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

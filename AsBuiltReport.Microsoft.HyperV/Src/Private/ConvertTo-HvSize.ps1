@@ -6,7 +6,6 @@
         Sizes from 1 TB are shown in TB with two decimals, smaller sizes in GB with up to one decimal.
         Uses binary units (1 GB = 1024^3 bytes), like the Windows storage tools. Empty values become '--'.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

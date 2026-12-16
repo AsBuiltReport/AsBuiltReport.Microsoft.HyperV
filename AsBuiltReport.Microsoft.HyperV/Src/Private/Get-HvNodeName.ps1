@@ -3,7 +3,6 @@
     .SYNOPSIS
         Returns the node name for a node FQDN, spelled as in the discovery (cluster node name).
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

@@ -12,7 +12,6 @@
                              MTU of 1500 or less)
         IscsiDnsRegistration the interface registers its address in DNS
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

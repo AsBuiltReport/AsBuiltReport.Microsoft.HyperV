@@ -9,7 +9,6 @@
         EnvironmentType: Standalone, S2D, AzureLocal, ThreeTier, SMB, Mixed, NoSharedStorage
         StorageTopology: S2D, iSCSI, FibreChannel, SharedSAS, SMB, Local
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

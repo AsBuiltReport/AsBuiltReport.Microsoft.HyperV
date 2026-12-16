@@ -7,7 +7,6 @@
         limit) and the Hyper-V live migration settings of every host. Health checks highlight clusters without
         a network for live migration, hosts with live migration disabled and settings that differ between hosts.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

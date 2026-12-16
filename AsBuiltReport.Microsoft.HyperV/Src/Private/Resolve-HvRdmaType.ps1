@@ -13,7 +13,6 @@
         Returns an object with Type (1 to 4, or '' if unknown) and Derived ($true if the type does not come
         from *NetworkDirectTechnology).
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

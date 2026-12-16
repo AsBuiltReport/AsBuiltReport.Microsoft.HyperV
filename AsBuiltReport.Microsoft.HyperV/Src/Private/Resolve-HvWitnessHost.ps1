@@ -9,7 +9,6 @@
 
         Returns the name of the matching virtual machine, or nothing.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

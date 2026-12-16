@@ -7,7 +7,6 @@
         finding to $HvHealthFindings, which the Health Check Summary at the end of the report lists.
         Area is the heading of the section that reports the finding.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

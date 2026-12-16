@@ -18,7 +18,6 @@
         The classic scheduler is only reported with SMT enabled (type 2). With SMT disabled (type 1) virtual
         processors do not share a core, so the classic scheduler is not a security concern.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

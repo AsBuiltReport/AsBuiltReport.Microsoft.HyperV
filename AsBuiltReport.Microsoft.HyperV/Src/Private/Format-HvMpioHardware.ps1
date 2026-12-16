@@ -8,7 +8,6 @@
         left out. The entry of the automatic claim of iSCSI disks ('MSFT2005 iSCSIBusType_0x9') is replaced
         by IscsiLabel. Duplicates are removed; the order is kept.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

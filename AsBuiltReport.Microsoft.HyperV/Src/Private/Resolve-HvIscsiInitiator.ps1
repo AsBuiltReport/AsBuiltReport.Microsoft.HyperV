@@ -16,7 +16,6 @@
                              including hosts without a session to a target the other hosts use (Warning);
                              NodeName lists the session count of every host
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

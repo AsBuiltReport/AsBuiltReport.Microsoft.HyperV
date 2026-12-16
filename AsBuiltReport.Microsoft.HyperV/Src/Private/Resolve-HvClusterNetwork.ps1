@@ -13,7 +13,6 @@
         A network is allowed for live migration unless it is listed in MigrationExcludeNetworks of the
         'Virtual Machine' resource type. MigrationNetworkOrder sets the preference of the allowed networks.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

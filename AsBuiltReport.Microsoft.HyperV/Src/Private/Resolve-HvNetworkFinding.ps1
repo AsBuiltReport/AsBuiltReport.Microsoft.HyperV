@@ -40,7 +40,6 @@
                              covers its priority (Object: SMB or Cluster)
         VnicTeamMapping      RDMA host vNIC on a SET switch with two or more members without a team mapping
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

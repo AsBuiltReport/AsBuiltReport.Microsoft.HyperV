@@ -6,7 +6,6 @@
         Documents the quorum model, the witness and the vote of every node. Health checks highlight
         clusters without a witness, a witness that is not online and disabled dynamic quorum.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

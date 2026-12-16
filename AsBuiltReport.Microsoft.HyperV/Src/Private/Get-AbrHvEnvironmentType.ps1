@@ -6,7 +6,6 @@
         Renders the result of Resolve-HvEnvironmentType, which the main function computes once per target
         because it also decides which cluster, networking and storage sections are relevant.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

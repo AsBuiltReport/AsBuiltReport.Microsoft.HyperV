@@ -6,7 +6,6 @@
         Runs read-only queries in the given session. Returns IsCluster = $false when the
         FailoverClusters module is missing or the host is not a cluster member.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

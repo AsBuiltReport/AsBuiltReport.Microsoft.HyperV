@@ -9,7 +9,6 @@
 
         Returns FreeBytes, ReserveBytes, ReserveMet and the allocated percentage.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

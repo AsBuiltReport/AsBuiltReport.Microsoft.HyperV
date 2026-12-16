@@ -8,7 +8,6 @@
         example two hosts with different values), every host is reported, because the correct value
         cannot be determined. Values are compared as text; collections are joined in their given order.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

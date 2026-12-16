@@ -11,7 +11,6 @@
 
         A role that is offline is not rated, because virtual machines are often shut down on purpose.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>
