@@ -93,6 +93,13 @@
                                 $Rdma = $RdmaAdapters | Where-Object { $_.Name -eq $Adapter.Name } | Select-Object -First 1
                                 $RdmaType = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -RegistryKeyword '*NetworkDirectTechnology' -ErrorAction SilentlyContinue |
                                     Select-Object -First 1
+                                # Drivers without *NetworkDirectTechnology (for example NVIDIA/Mellanox ConnectX) may offer a RoCE mode setting instead.
+                                $RdmaMode = $null
+                                if ($Rdma -and -not $RdmaType) {
+                                    $RdmaMode = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -AllProperties -ErrorAction SilentlyContinue | Where-Object {
+                                        [string]$_.DisplayName -match 'RoCE|RDMA Mode|NetworkDirect Technology' -or [string]$_.RegistryKeyword -match 'RoceMode|RdmaMode'
+                                    } | Select-Object -First 1
+                                }
                                 $Jumbo = Get-NetAdapterAdvancedProperty -Name $Adapter.Name -RegistryKeyword '*JumboPacket' -ErrorAction SilentlyContinue |
                                     Select-Object -First 1
                                 $Dcb = $null
@@ -110,6 +117,7 @@
                                     RdmaCapable = [string][bool]$Rdma
                                     RdmaEnabled = $(if ($Rdma) { [string][bool]$Rdma.Enabled } else { '' })
                                     RdmaType = $(if ($RdmaType) { [string](@($RdmaType.RegistryValue) | Select-Object -First 1) } else { '' })
+                                    RdmaModeSetting = $(if ($RdmaMode) { '{0} {1}' -f $RdmaMode.DisplayName, $RdmaMode.DisplayValue } else { '' })
                                     JumboPacket = $(if ($Jumbo) { [string](@($Jumbo.RegistryValue) | Select-Object -First 1) } else { '' })
                                     DcbEnabled = $(if ($Dcb) { [string][bool]$Dcb.Enabled } else { '' })
                                     IPAddresses = [string[]]@(Get-NetIPAddress -InterfaceAlias $Adapter.Name -AddressFamily IPv4 -ErrorAction SilentlyContinue |
@@ -205,6 +213,14 @@
                         $NetworkClass = Resolve-HvStorageNetwork -ClusterNetwork $ClusterNetworks -NetworkData $NetworkData
                     }
                 }
+                # RDMA technology: *NetworkDirectTechnology, or derived from a RoCE mode setting or the adapter model.
+                foreach ($HostItem in $NetworkData) {
+                    foreach ($Adapter in @($HostItem.Adapters | Where-Object { $_ })) {
+                        $RdmaTechnology = Resolve-HvRdmaType -Technology $Adapter.RdmaType -ModeSetting $Adapter.RdmaModeSetting -Description $Adapter.InterfaceDescription
+                        $Adapter | Add-Member -MemberType NoteProperty -Name 'RdmaType' -Value $RdmaTechnology.Type -Force
+                        $Adapter | Add-Member -MemberType NoteProperty -Name 'RdmaTypeDerived' -Value $RdmaTechnology.Derived -Force
+                    }
+                }
                 $Findings = @(foreach ($HostItem in $NetworkData) {
                         $FindingParams = @{
                             NetworkData = $HostItem
@@ -282,6 +298,9 @@
                             # The RDMA technology is a driver setting that exists even with RDMA disabled; show it only for enabled adapters.
                             $RdmaOn = ([string]$Adapter.RdmaEnabled -eq 'True')
                             $TypeLabel = if ($RdmaOn -and $Adapter.RdmaType) { $LocalizedData["RdmaTechnology$($Adapter.RdmaType)"] }
+                            if ($TypeLabel -and $Adapter.RdmaTypeDerived) {
+                                $TypeLabel = $LocalizedData.RdmaTypeDerived -f $TypeLabel
+                            }
                             $InObj = [ordered]@{
                                 $LocalizedData.HostName = $HostItem.NodeName
                                 $LocalizedData.AdapterName = $Adapter.Name
@@ -374,6 +393,12 @@
                         Enabled = $Healthcheck.Networking.RocePfc
                         Targets = @(@{ Table = $AdapterObj; KeyColumn = $LocalizedData.AdapterName; Column = $LocalizedData.RdmaType })
                         Finding = $LocalizedData.RocePfcFinding
+                        Recommendation = $LocalizedData.RocePfcBP
+                    }
+                    RocePfcMigration = @{
+                        Enabled = $Healthcheck.Networking.RocePfc
+                        Targets = @(@{ Table = $AdapterObj; KeyColumn = $LocalizedData.AdapterName; Column = $LocalizedData.RdmaType })
+                        Finding = $LocalizedData.RocePfcMigrationFinding
                         Recommendation = $LocalizedData.RocePfcBP
                     }
                     DcbxWilling = @{
@@ -500,7 +525,7 @@
                                 $TableParams['Caption'] = "- $($TableParams.Name)"
                             }
                             $AdapterObj | Table @TableParams
-                            & $WriteChecks 'SetMemberState', 'SetMemberLinkSpeed', 'RdmaDisabledAdapter', 'NoStorageRdma', 'RocePfc'
+                            & $WriteChecks 'SetMemberState', 'SetMemberLinkSpeed', 'RdmaDisabledAdapter', 'NoStorageRdma', 'RocePfc', 'RocePfcMigration'
                             if ($MigrationNoRdmaHosts.Count -gt 0) {
                                 Paragraph ($LocalizedData.MigrationNoRdmaNote -f ($MigrationNoRdmaHosts -join ', '))
                                 BlankLine

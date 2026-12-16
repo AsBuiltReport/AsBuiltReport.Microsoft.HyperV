@@ -33,6 +33,8 @@
         MigrationNoRdma      live migration uses SMB, but no adapter on a live migration network (MigrationSubnet)
                              has RDMA enabled; an information, not a warning
         RocePfc              RoCE adapter with RDMA enabled but without PFC or with DCB disabled on the adapter
+        RocePfcMigration     the same on a host whose live migration uses SMB, so the live migration traffic
+                             runs over RDMA on a network that is not lossless
         DcbxWilling          PFC configured and the host accepts DCBX settings from the switch
         DcbTrafficClass      PFC and a QoS policy for SMB or cluster traffic exist, but no ETS traffic class
                              covers its priority (Object: SMB or Cluster)
@@ -147,7 +149,8 @@
     foreach ($Adapter in $Adapters) {
         if ([string]$Adapter.RdmaEnabled -eq 'True' -and [string]$Adapter.RdmaType -in '3', '4' -and
             ($PfcPriorities.Count -eq 0 -or [string]$Adapter.DcbEnabled -ne 'True')) {
-            [PSCustomObject]@{ Check = 'RocePfc'; Object = [string]$Adapter.Name }
+            $RoceCheck = if ([string]$NetworkData.MigrationPerformance -eq 'SMB') { 'RocePfcMigration' } else { 'RocePfc' }
+            [PSCustomObject]@{ Check = $RoceCheck; Object = [string]$Adapter.Name }
         }
     }
 

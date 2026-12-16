@@ -52,6 +52,15 @@ Describe 'Resolve-HvOwnerDistribution' {
     }
 
     It 'compares the node names case-insensitively' {
-        Resolve-HvOwnerDistribution -OwnerNode @('NODE01') -NodeState (New-NodeState) | Should -Be 'node02'
+        Resolve-HvOwnerDistribution -OwnerNode @('NODE01', 'node01') -NodeState (New-NodeState) | Should -Be 'node02'
+    }
+
+    It 'reports nothing when there are fewer roles than nodes that are up' {
+        # Two test VMs on a three-node cluster: one node cannot own a role.
+        Resolve-HvOwnerDistribution -OwnerNode @('node01', 'node02') -NodeState (New-NodeState -Node03 'Up') | Should -BeNullOrEmpty
+    }
+
+    It 'reports the idle node when there are as many roles as nodes that are up' {
+        Resolve-HvOwnerDistribution -OwnerNode @('node01', 'node01', 'node02') -NodeState (New-NodeState -Node03 'Up') | Should -Be 'node03'
     }
 }
