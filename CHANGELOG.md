@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Helpers.ps1` split into one file per function under `Src/Private`, named after the function; the unit tests load every helper file
 - Non-persistent iSCSI sessions to the same target are counted in the finding instead of being repeated; the target portal table no longer repeats the initiator name
 - README: installation links point to the AsBuiltReport organisation; the notes on the early development release and the missing PowerShell Gallery package are removed
-- Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only
+- Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only; workflows use actions/checkout v7 and zentered/bluesky-post-action v0.4.3
 - PSScriptAnalyzer warnings in the test scripts suppressed with a justification (`New-*` test helpers that only build in-memory objects, `Write-Host` in the console test runner)
 
 ### Fixed
