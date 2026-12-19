@@ -9,7 +9,6 @@
         enhanced session mode, GPU partitioning, Discrete Device Assignment and virtual Fibre Channel SANs.
         Health checks highlight hosts that use the classic scheduler with SMT and hosts without Secure Boot.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

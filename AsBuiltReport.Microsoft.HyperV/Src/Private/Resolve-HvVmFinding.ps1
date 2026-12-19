@@ -12,7 +12,6 @@
         ConfigurationVersion  the configuration version is lower than the default version of the host
         NetworkDisconnected   a network adapter is not connected to a virtual switch
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

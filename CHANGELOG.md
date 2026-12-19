@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ##### This project is community maintained and has no sponsorship from Microsoft, its employees or any of its affiliates.
 
-## [1.0.0] - 2026-12-15
+## [Unreleased]
+
+## [1.0.0] - 2026-12-16
 
 ### Added
 
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Load balance policy of every shared disk (from `mpclaim -s -d`, read only)
 - Health check for RoCE adapters without PFC on hosts whose live migration uses SMB
 - Helpers `Resolve-HvMpioDisk`, `Format-HvMpioHardware`, `Resolve-HvIscsiPath`, `Resolve-HvIscsiAdapter` and `Resolve-HvRdmaType` with Pester tests
+- `.PARAMETER` help for Target, Credential and UseInteractiveAuth
+- Pester tests from the Plaster template: PSScriptAnalyzer without errors or warnings, Samples folder with a Word and an HTML sample; a test that the module exports only the functions in FunctionsToExport
 
 ### Changed
 
@@ -30,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: installation links point to the AsBuiltReport organisation; the notes on the early development release and the missing PowerShell Gallery package are removed
 - Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only; workflows use actions/checkout v7 and zentered/bluesky-post-action v0.4.3
 - PSScriptAnalyzer warnings in the test scripts suppressed with a justification (`New-*` test helpers that only build in-memory objects, `Write-Host` in the console test runner)
+- Requires AsBuiltReport.Core 1.6.5 (manifest, Pester workflow and test runner)
+- Module loader (`.psm1`) and test runner (`Tests/Invoke-Tests.ps1`) taken from the current Plaster template; the module's own test runner checks stay. The test runner now installs AsBuiltReport.Core
+- The script-scope variables shared by the sections are documented in the main function and cleared after every target
+- The function help no longer carries per-function version lines; the manifest and this changelog hold the module version
+- README states that the module runs on Windows only; `CLAUDE.md` and `.claude/` are no longer listed in `.gitignore`
 
 ### Fixed
 
@@ -38,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The RDMA type of adapters whose `*NetworkDirectTechnology` setting is missing or has no value (for example NVIDIA/Mellanox ConnectX) is derived from a RoCE mode setting or the adapter model and marked as derived, so the RoCE PFC health check applies to them
 - The health check for nodes that own no roles only applies with at least as many roles as nodes that are up
 - German translations of the disk usage Auto-Select and Manual-Select are distinct from the service start types Automatic and Manual
+- A target that is not a fully qualified domain name no longer stops the whole report: it is validated inside its own try block (`Test-HvTargetName`) and named in the report with the reason, while the remaining targets are still documented
 
 ## [0.4.6] - 2026-12-13
 

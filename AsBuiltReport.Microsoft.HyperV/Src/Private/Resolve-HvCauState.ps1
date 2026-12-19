@@ -8,7 +8,6 @@
 
         Findings: NoSelfUpdatingRole, SelfUpdatingRoleOffline, LastRunNotSucceeded
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

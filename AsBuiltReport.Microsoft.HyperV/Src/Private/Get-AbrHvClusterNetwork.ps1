@@ -7,7 +7,6 @@
         and the network interfaces of every node. Health checks highlight networks and interfaces that are
         not up and clusters with only one network for cluster communication.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

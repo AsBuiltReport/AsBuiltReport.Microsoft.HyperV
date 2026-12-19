@@ -10,7 +10,6 @@
         have different link speeds, S2D hosts without RDMA on any storage path,
         RoCE without PFC, DCBX willing mode and RDMA host vNICs without team mapping.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

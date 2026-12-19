@@ -8,7 +8,6 @@
         Health checks highlight volumes that are not online, use redirected I/O for a reason other than ReFS
         or run out of free space.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

@@ -9,7 +9,6 @@
         Health checks highlight unhealthy pools, virtual disks and physical disks, a reserve below the
         recommendation, running repair jobs and health faults.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

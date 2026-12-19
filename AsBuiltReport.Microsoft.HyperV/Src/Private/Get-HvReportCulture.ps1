@@ -6,7 +6,6 @@
         Numbers and dates follow the report language (Report.Language), not the culture of the machine that
         generates the report. Falls back to the current culture.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

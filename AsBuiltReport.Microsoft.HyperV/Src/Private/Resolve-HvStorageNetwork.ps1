@@ -16,7 +16,6 @@
         Live migration subnets are the subnets of networks with a cluster role that are not excluded from
         live migration.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

@@ -20,7 +20,6 @@
         OldDialect               share connection with an SMB dialect below 3.0 (Critical)
         SmbDirectNotUsed         host with RDMA enabled, but no RDMA channel to the file server (Warning)
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

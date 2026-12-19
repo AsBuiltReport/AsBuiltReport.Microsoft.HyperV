@@ -3,7 +3,6 @@
     .SYNOPSIS
         Formats a percentage for a report table cell, for example '97.4 %'. Empty values become '--'.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

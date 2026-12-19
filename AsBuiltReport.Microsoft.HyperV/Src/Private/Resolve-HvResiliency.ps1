@@ -6,7 +6,6 @@
         Pure function. Keys: Simple, TwoWayMirror, ThreeWayMirror, NestedTwoWayMirror, SingleParity,
         DualParity, NestedParity, or the raw resiliency setting name.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

@@ -7,7 +7,6 @@
         in the discovery) to every returned object. A node that fails is reported as warning with
         FailureMessage ({0} = node FQDN, {1} = error) and does not stop the section.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

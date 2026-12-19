@@ -79,7 +79,7 @@ Windows PowerShell 5.1 or PowerShell 7 on Windows and the following PowerShell m
 - [AsBuiltReport.Core Module](https://www.powershellgallery.com/packages/AsBuiltReport.Core/)
 - [AsBuiltReport.Microsoft.HyperV Module](https://www.powershellgallery.com/packages/AsBuiltReport.Microsoft.HyperV/)
 
-No additional modules are needed on the reporting machine. All data is collected through WinRM with the in-box modules on the documented hosts (`Hyper-V`, `FailoverClusters`, `Storage`, `NetAdapter`, `MPIO`, `iSCSI`).
+The module runs on Windows only: it connects with WinRM and uses the Windows PowerShell modules of the documented hosts, and its tests run on Windows in CI. No additional modules are needed on the reporting machine. All data is collected through WinRM with the in-box modules on the documented hosts (`Hyper-V`, `FailoverClusters`, `Storage`, `NetAdapter`, `MPIO`, `iSCSI`).
 
 ### WinRM
 - Use the **FQDN** of the cluster or host as target. IP addresses are rejected because Kerberos needs a DNS name, and node FQDNs are built from the cluster DNS domain.

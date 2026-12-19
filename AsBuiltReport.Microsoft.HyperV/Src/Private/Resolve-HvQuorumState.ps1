@@ -10,7 +10,6 @@
         WitnessType: None, Disk, FileShare, Cloud, Other
         Findings:    NoWitnessTwoNodes, NoWitness, WitnessNotOnline, DynamicQuorumDisabled
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

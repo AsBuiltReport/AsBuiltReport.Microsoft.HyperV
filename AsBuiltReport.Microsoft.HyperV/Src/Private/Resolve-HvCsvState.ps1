@@ -13,7 +13,6 @@
         ReFS volumes always use file system redirected I/O on every node. That is the expected mode and is
         not rated.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

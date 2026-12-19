@@ -18,7 +18,6 @@
         Returns one object per disk with Number, Claimed ('True' or 'False'), Paths (the number of paths
         or $null if unknown) and Policy (the mpclaim abbreviation FOO, RR, RRWS, LQD, WP or LB, or '').
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

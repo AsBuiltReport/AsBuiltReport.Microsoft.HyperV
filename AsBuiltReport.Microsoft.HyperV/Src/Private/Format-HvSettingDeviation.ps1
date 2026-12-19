@@ -6,7 +6,6 @@
         Pure function. Groups the hosts by the value of the property (collections are joined with ', ') in
         the order of the first appearance; the hosts of a value are sorted. Empty values are shown as '--'.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

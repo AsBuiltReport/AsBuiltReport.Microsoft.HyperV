@@ -10,7 +10,6 @@
         Health checks highlight virtual machines with checkpoints, virtual machines on cluster nodes that are
         not clustered, outdated configuration versions and network adapters without a virtual switch.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

@@ -15,7 +15,6 @@
         entry per network), NetworkCount, Sessions, Connected, SingleNetwork ($true if all connected
         sessions use the same network) and Disconnected ($true if a session is not connected).
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

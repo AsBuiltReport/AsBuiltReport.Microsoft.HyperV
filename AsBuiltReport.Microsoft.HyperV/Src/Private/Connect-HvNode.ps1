@@ -6,7 +6,6 @@
         Thin wrapper around New-PSSession so every connection in the report uses the same
         authentication, SSL and port settings from the report configuration.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

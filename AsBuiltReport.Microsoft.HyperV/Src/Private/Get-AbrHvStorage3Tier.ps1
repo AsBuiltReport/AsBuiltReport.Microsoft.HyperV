@@ -14,7 +14,6 @@
         automatically, iSCSI interfaces without jumbo frames or with DNS registration, and cluster disks that
         are not online.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

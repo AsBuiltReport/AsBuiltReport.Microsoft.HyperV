@@ -14,7 +14,6 @@
         Returns Name, Key, Value, Missing and Reference for every deviation. Keys keep the order in which
         they first appear.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

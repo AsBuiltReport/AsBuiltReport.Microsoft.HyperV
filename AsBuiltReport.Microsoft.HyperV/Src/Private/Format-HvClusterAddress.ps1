@@ -8,7 +8,6 @@
         Returns one string per address with prefix length, e.g. '192.0.2.10/24', '192.0.2.11/24 (DHCP)' or
         '2001:db8::10/64 (Offline)'. Resources without an address (DHCP without lease) are skipped.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

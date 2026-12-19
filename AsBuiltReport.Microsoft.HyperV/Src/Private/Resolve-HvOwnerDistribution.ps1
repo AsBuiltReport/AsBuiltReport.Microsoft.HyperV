@@ -10,7 +10,6 @@
         are up; otherwise nothing. With fewer roles than nodes some nodes cannot own a role, so an idle node
         is expected (for example two test VMs on a six-node cluster).
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Github:         ex0th
     #>

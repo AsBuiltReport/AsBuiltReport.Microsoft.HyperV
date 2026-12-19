@@ -58,44 +58,95 @@ if ($PSVersion.Major -lt 5 -or ($PSVersion.Major -eq 5 -and $PSVersion.Minor -lt
 # Install required modules
 Write-Host "`nInstalling required modules..." -ForegroundColor Yellow
 
-# The tests are written for Pester 5; Pester 6 changes defaults (e.g. empty -TestCases fail discovery).
+# Pester stays on 5.x: Pester 6 changes defaults the tests rely on.
+# AsBuiltReport.Core must match RequiredModules in the module manifest.
 $RequiredModules = @(
     @{ Name = 'Pester'; MinimumVersion = '5.0.0'; MaximumVersion = '5.99.99' }
-    @{ Name = 'PScribo'; MinimumVersion = '0.11.1'; MaximumVersion = $null }
-    @{ Name = 'PSScriptAnalyzer'; MinimumVersion = '1.0.0'; MaximumVersion = $null }
+    @{ Name = 'PScribo'; MinimumVersion = '0.11.1' }
+    @{ Name = 'PSScriptAnalyzer'; MinimumVersion = '1.0.0' }
+    @{ Name = 'AsBuiltReport.Core'; MinimumVersion = '1.6.5' }
 )
 
-foreach ($Module in $RequiredModules) {
-    $InstalledModule = Get-Module -Name $Module.Name -ListAvailable |
+# On Windows, Install-Module -Scope CurrentUser writes to this folder. Windows PowerShell 5.1 leaves it off
+# PSModulePath when a user-level PSModulePath environment variable is set, so add it for this test run if missing.
+$UserModuleFolder = Join-Path -Path ([Environment]::GetFolderPath('MyDocuments')) -ChildPath $(if ($PSVersion.Major -ge 6) { 'PowerShell\Modules' } else { 'WindowsPowerShell\Modules' })
+$ModulePaths = @($env:PSModulePath -split [IO.Path]::PathSeparator | ForEach-Object { $_.TrimEnd('\', '/') })
+$OnWindows = $PSVersion.Major -lt 6 -or $IsWindows
+if ($OnWindows -and $ModulePaths -notcontains $UserModuleFolder.TrimEnd('\', '/')) {
+    Write-Host "Adding $UserModuleFolder to PSModulePath for this test run" -ForegroundColor Yellow
+    $env:PSModulePath = $UserModuleFolder + [IO.Path]::PathSeparator + $env:PSModulePath
+    $ModulePaths = @($UserModuleFolder.TrimEnd('\', '/')) + $ModulePaths
+}
+
+# Get-Module -ListAvailable also finds a module nested deeper in a PSModulePath folder, such as the module folder
+# inside a git clone, which Import-Module cannot load by name. Only count a module that Import-Module can load:
+# one whose folder is <PSModulePath folder>\<Name> or <PSModulePath folder>\<Name>\<Version>.
+function Get-ImportableModule {
+    param ($Module)
+    Get-Module -Name $Module.Name -ListAvailable |
+        Where-Object {
+            $ModuleBase = $_.ModuleBase.TrimEnd('\', '/')
+            $NameFolder = if ((Split-Path -Path $ModuleBase -Leaf) -eq "$($_.Version)") { Split-Path -Path $ModuleBase -Parent } else { $ModuleBase }
+            (Split-Path -Path $NameFolder -Leaf) -eq $Module.Name -and $ModulePaths -contains (Split-Path -Path $NameFolder -Parent)
+        } |
         Where-Object { $_.Version -ge [Version]$Module.MinimumVersion -and (-not $Module.MaximumVersion -or $_.Version -le [Version]$Module.MaximumVersion) } |
         Sort-Object -Property Version -Descending |
         Select-Object -First 1
+}
+
+foreach ($Module in $RequiredModules) {
+    $InstalledModule = Get-ImportableModule -Module $Module
 
     if (-not $InstalledModule) {
-        Write-Host "Installing $($Module.Name) (minimum version $($Module.MinimumVersion))..." -ForegroundColor Yellow
+        # Resolve an exact version first: older PowerShellGet releases do not reliably install a version range.
+        $Available = Find-Module -Name $Module.Name -Repository PSGallery -AllVersions -ErrorAction SilentlyContinue |
+            Where-Object { [Version]$_.Version -ge [Version]$Module.MinimumVersion -and (-not $Module.MaximumVersion -or [Version]$_.Version -le [Version]$Module.MaximumVersion) } |
+            Sort-Object -Property { [Version]$_.Version } -Descending |
+            Select-Object -First 1
+        if (-not $Available) {
+            Write-Error "No version of $($Module.Name) between $($Module.MinimumVersion) and $(if ($Module.MaximumVersion) { $Module.MaximumVersion } else { 'latest' }) was found in the PowerShell Gallery"
+            exit 1
+        }
+
+        Write-Host "Installing $($Module.Name) $($Available.Version)..." -ForegroundColor Yellow
         $InstallParams = @{
             Name = $Module.Name
-            MinimumVersion = $Module.MinimumVersion
+            RequiredVersion = $Available.Version
             Repository = 'PSGallery'
             Force = $true
             AllowClobber = $true
             Scope = 'CurrentUser'
-        }
-        if ($Module.MaximumVersion) {
-            $InstallParams['MaximumVersion'] = $Module.MaximumVersion
+            ErrorAction = 'Stop'
         }
         if ($Module.Name -eq 'Pester') {
             # Windows ships Pester 3.4 signed by a different publisher.
             $InstallParams['SkipPublisherCheck'] = $true
         }
-        Install-Module @InstallParams
+        try {
+            Install-Module @InstallParams
+        } catch {
+            Write-Error "Failed to install $($Module.Name) $($Available.Version): $_"
+            exit 1
+        }
+
+        # Confirm this PowerShell can now see the installed version
+        $InstalledModule = Get-ImportableModule -Module $Module
+        if (-not $InstalledModule) {
+            Write-Error "$($Module.Name) $($Available.Version) was installed but is not in any folder on PSModulePath: $env:PSModulePath"
+            exit 1
+        }
     } else {
-        Write-Host "$($Module.Name) version $($InstalledModule.Version) is already installed" -ForegroundColor Green
+        Write-Host "$($Module.Name) version $($InstalledModule.Version) is already installed at $($InstalledModule.ModuleBase)" -ForegroundColor Green
     }
 }
 
 # Import Pester 5
-Import-Module Pester -MinimumVersion 5.0.0 -MaximumVersion 5.99.99 -Force
+try {
+    Import-Module Pester -MinimumVersion 5.0.0 -MaximumVersion 5.99.99 -Force -ErrorAction Stop
+} catch {
+    Write-Error "Unable to load Pester 5: $_"
+    exit 1
+}
 
 # Configure Pester
 $PesterConfiguration = New-PesterConfiguration
@@ -153,6 +204,10 @@ Write-Host "`nRunning Pester tests..." -ForegroundColor Yellow
 Write-Host "======================================" -ForegroundColor Cyan
 
 $TestResults = Invoke-Pester -Configuration $PesterConfiguration
+if (-not $TestResults) {
+    Write-Error 'Pester returned no results'
+    exit 1
+}
 
 # Display results
 Write-Host "`n======================================" -ForegroundColor Cyan
@@ -174,7 +229,7 @@ if ($TestResults.FailedCount -gt 0) {
     }
 }
 
-# A test file that fails during discovery or setup counts as a failed container, not as a failed test.
+# A test file that fails during discovery or setup counts as a failed container, not as a failed test
 if ($TestResults.FailedContainersCount -gt 0) {
     Write-Host "`nFailed Containers:" -ForegroundColor Red
     foreach ($FailedContainer in $TestResults.FailedContainers) {
@@ -191,7 +246,7 @@ if ($CodeCoverage -and $TestResults.CodeCoverage) {
     Write-Host "Code Coverage Summary" -ForegroundColor Yellow
     Write-Host "======================================" -ForegroundColor Cyan
 
-    # Pester 5 property names (Pester 4 used NumberOfCommandsAnalyzed etc.).
+    # Pester 5 property names (Pester 4 used NumberOfCommandsAnalyzed and similar)
     $Coverage = $TestResults.CodeCoverage
     $Analyzed = [int]$Coverage.CommandsAnalyzedCount
     $Executed = [int]$Coverage.CommandsExecutedCount
@@ -205,7 +260,7 @@ if ($CodeCoverage -and $TestResults.CodeCoverage) {
 
 Write-Host "`n======================================" -ForegroundColor Cyan
 
-# Exit with appropriate code; Result also covers failed containers and failed blocks.
+# Exit with appropriate code; Result also covers failed blocks that are neither failed tests nor failed containers
 if ($TestResults.Result -ne 'Passed' -or $TestResults.FailedCount -gt 0 -or $TestResults.FailedContainersCount -gt 0) {
     Write-Host "Tests FAILED" -ForegroundColor Red
     exit 1
