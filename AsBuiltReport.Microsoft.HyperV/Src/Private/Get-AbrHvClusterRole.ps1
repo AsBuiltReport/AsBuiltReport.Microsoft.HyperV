@@ -111,7 +111,8 @@
                                 ConvertTo-HvDisplayValue $Group.FailoverThreshold
                             }
                             $Failback = if ($Group.AutoFailbackType -eq '1') {
-                                if ($Group.FailbackWindowStart -in '', '-1' -or $Group.FailbackWindowEnd -in '', '-1') {
+                                # -1 or 4294967295 (UInt32 max) means no failback window: fail back immediately.
+                                if ($Group.FailbackWindowStart -in '', '-1', '4294967295' -or $Group.FailbackWindowEnd -in '', '-1', '4294967295') {
                                     $LocalizedData.FailbackImmediately
                                 } else {
                                     $LocalizedData.FailbackWindow -f $Group.FailbackWindowStart, $Group.FailbackWindowEnd

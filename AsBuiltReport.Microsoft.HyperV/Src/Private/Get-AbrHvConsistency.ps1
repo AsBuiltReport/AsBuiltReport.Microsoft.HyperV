@@ -74,7 +74,7 @@
                         $Network = New-Object -TypeName System.Collections.Generic.List[Object]
                         foreach ($VSwitch in @(Get-VMSwitch -ErrorAction SilentlyContinue | Sort-Object -Property Name)) {
                             $Network.Add((& $NewItem "Switch|$($VSwitch.Name)" ('{0}|{1}|{2}' -f $VSwitch.SwitchType,
-                                        [bool]$VSwitch.EmbeddedTeamingEnabled, @($VSwitch.NetAdapterInterfaceDescriptions).Count)))
+                                        [bool]$VSwitch.EmbeddedTeamingEnabled, @($VSwitch.NetAdapterInterfaceDescriptions | Where-Object { $_ }).Count)))
                         }
                         foreach ($Vnic in @(Get-VMNetworkAdapter -ManagementOS -ErrorAction SilentlyContinue | Sort-Object -Property Name)) {
                             $Vlan = Get-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName $Vnic.Name -ErrorAction SilentlyContinue |
@@ -120,7 +120,7 @@
                                 Get-PhysicalDisk -ErrorAction SilentlyContinue)
                         foreach ($ModelGroup in @($LocalDisks | Group-Object -Property { ([string]$_.Model).Trim() } | Sort-Object -Property Name)) {
                             $Storage.Add((& $NewItem "Firmware|$($ModelGroup.Name)" ((@($ModelGroup.Group | ForEach-Object {
-                                                    (([string]$_.FirmwareVersion) -replace '[^\x20-\x7E]', '').Trim()
+                                                    $(if (([string]$_.FirmwareVersion).TrimEnd([char]0, ' ') -match '[^\x20-\x7E]') { '0x' + ((([string]$_.FirmwareVersion).TrimEnd([char]0, ' ').ToCharArray() | ForEach-Object { '{0:X2}' -f [int]$_ }) -join '') } else { ([string]$_.FirmwareVersion).Trim() })
                                                 } | Sort-Object -Unique)) -join ', ')))
                         }
                         if (Get-Command -Name 'Get-IscsiSession' -ErrorAction SilentlyContinue) {

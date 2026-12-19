@@ -98,7 +98,7 @@
                                         BusType = [string]$Disk.BusType
                                         Size = [double]$Disk.Size
                                         PartitionStyle = [string]$Disk.PartitionStyle
-                                        Firmware = (([string]$Physical.FirmwareVersion) -replace '[^\x20-\x7E]', '').Trim()
+                                        Firmware = $(if (([string]$Physical.FirmwareVersion).TrimEnd([char]0, ' ') -match '[^\x20-\x7E]') { '0x' + ((([string]$Physical.FirmwareVersion).TrimEnd([char]0, ' ').ToCharArray() | ForEach-Object { '{0:X2}' -f [int]$_ }) -join '') } else { ([string]$Physical.FirmwareVersion).Trim() })
                                         Health = [string]$Disk.HealthStatus
                                         Volumes = @($Disk | Get-Partition -ErrorAction SilentlyContinue | Get-Volume -ErrorAction SilentlyContinue |
                                                 Where-Object { $_.DriveLetter } | Sort-Object -Property DriveLetter | ForEach-Object {

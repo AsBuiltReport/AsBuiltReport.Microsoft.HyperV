@@ -102,6 +102,7 @@
 
                         $IscsiSessions = @()
                         $IscsiPortals = @()
+                        $IscsiPersistentTargets = [string[]]@()
                         $IscsiAdapters = @()
                         $IscsiService = $null
                         if ($HasIscsi) {
@@ -144,6 +145,9 @@
                                         RegisterInDns = $(if ($Dns) { [string][bool]$Dns.RegisterThisConnectionsAddress } else { '' })
                                     }
                                 })
+                            # Persistent logins (favorite targets); sessions restored from them report IsPersistent False.
+                            $IscsiPersistentTargets = [string[]]@(Get-CimInstance -Namespace 'root\wmi' -ClassName 'MSiSCSIInitiator_PersistentLoginClass' -ErrorAction SilentlyContinue |
+                                    ForEach-Object { [string]$_.TargetName } | Where-Object { $_ })
                             $IscsiPortals = @(Get-IscsiTargetPortal -ErrorAction SilentlyContinue | ForEach-Object {
                                     [PSCustomObject]@{
                                         Address = [string]$_.TargetPortalAddress
@@ -161,6 +165,7 @@
                             Disks = $Disks
                             IscsiSessions = $IscsiSessions
                             IscsiPortals = $IscsiPortals
+                            IscsiPersistentTargets = $IscsiPersistentTargets
                             IscsiAdapters = $IscsiAdapters
                             IscsiService = $IscsiService
                             IscsiInitiator = [string[]]@($InitiatorPorts | Where-Object { [string]$_.ConnectionType -eq 'iSCSI' } |
@@ -226,6 +231,12 @@
                     }
                 }
 
+                # Sessions restored from persistent logins count as persistent.
+                foreach ($HostItem in $StorageData) {
+                    $HostItem | Add-Member -MemberType NoteProperty -Name 'IscsiSessions' -Force -Value @(
+                        Resolve-HvIscsiPersistence -Session @($HostItem.IscsiSessions) -PersistentTarget @($HostItem.IscsiPersistentTargets))
+                }
+
                 # iSCSI paths per target and initiator network; the initiator addresses get the prefix length of their interface.
                 $PathInput = @(foreach ($HostItem in $StorageData) {
                         $Prefixes = @{}
@@ -241,11 +252,14 @@
                                         InitiatorAddresses = [string[]]@(@($Session.InitiatorAddresses) | Where-Object { $_ } | ForEach-Object {
                                                 if ($Prefixes.ContainsKey([string]$_)) { $Prefixes[[string]$_] } else { [string]$_ }
                                             })
+                                        TargetAddresses = [string[]]@($Session.TargetAddresses)
                                     }
                                 })
+                            IscsiPortals = @($HostItem.IscsiPortals)
                         }
                     })
                 $IscsiPaths = @(Resolve-HvIscsiPath -StorageData $PathInput -ClusterNetwork $ClusterNetworks)
+                $PortalFindings = @(Resolve-HvIscsiPortal -StorageData $PathInput)
                 $AdapterFindings = @(foreach ($HostItem in $StorageData) {
                         Resolve-HvIscsiAdapter -Adapter @($HostItem.IscsiAdapters) | ForEach-Object {
                             $_ | Add-Member -MemberType NoteProperty -Name 'NodeName' -Value $HostItem.NodeName -PassThru
@@ -422,12 +436,20 @@
                     }
                 }
                 $SessionFindings = @($Findings | Where-Object { $_.Check -in 'IscsiNotConnected', 'IscsiNotPersistent' })
-                $ShowSessionCheck = ($Healthcheck.Storage3Tier.IscsiSession -and $SessionFindings.Count -gt 0)
+                $ShowSessionCheck = ($Healthcheck.Storage3Tier.IscsiSession -and ($SessionFindings.Count -gt 0 -or $PortalFindings.Count -gt 0))
                 if ($ShowSessionCheck) {
                     foreach ($Finding in $SessionFindings) {
                         $Column = if ($Finding.Check -eq 'IscsiNotConnected') { $LocalizedData.Connected } else { $LocalizedData.Persistent }
                         $SessionObj | Where-Object { $_.$($LocalizedData.HostName) -eq $Finding.NodeName -and $_.$($LocalizedData.Target) -eq $Finding.Object } |
                             Set-Style -Style $Finding.Severity -Property $Column
+                    }
+                    foreach ($Finding in $PortalFindings) {
+                        $SessionObj | Where-Object {
+                            $_.$($LocalizedData.HostName) -eq $Finding.NodeName -and $_.$($LocalizedData.Target) -eq $Finding.Target -and
+                            $_.$($LocalizedData.InitiatorAddress) -eq $Finding.InitiatorAddress -and $_.$($LocalizedData.TargetAddress) -eq $Finding.TargetAddress
+                        } | Set-Style -Style Warning -Property $LocalizedData.TargetAddress
+                        $PortalObj | Where-Object { $_.$($LocalizedData.HostName) -eq $Finding.NodeName -and $_.$($LocalizedData.Portal) -in $Finding.UnusedPortals } |
+                            Set-Style -Style Warning -Property $LocalizedData.Portal
                     }
                 }
                 $ShowInitiatorCheck = ($Healthcheck.Storage3Tier.IscsiSession -and $InitiatorFindings.Count -gt 0)
@@ -532,6 +554,12 @@
                                 }
                                 if (@($SessionFindings | Where-Object { $_.Check -eq 'IscsiNotPersistent' }).Count -gt 0) {
                                     Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiNotPersistentFinding -f (& $FindingList 'IscsiNotPersistent')) -Recommendation $LocalizedData.IscsiNotPersistentBP
+                                }
+                                if ($PortalFindings.Count -gt 0) {
+                                    $Shared = @($PortalFindings | ForEach-Object {
+                                            $LocalizedData.IscsiSharedPortalItem -f $_.NodeName, $_.InitiatorAddress, $_.TargetAddress, $_.Sessions, ($_.UnusedPortals -join ', ')
+                                        })
+                                    Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiSharedPortalFinding -f ($Shared -join '; ')) -Recommendation $LocalizedData.IscsiSharedPortalBP
                                 }
                             }
                             if ($PathObj.Count -gt 0) {
