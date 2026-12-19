@@ -1,13 +1,14 @@
-# Get public and private function definition files and dot source them
-$Public = @(Get-ChildItem -Path $PSScriptRoot\Src\Public\*.ps1 -ErrorAction SilentlyContinue)
-$Private = @(Get-ChildItem -Path $PSScriptRoot\Src\Private\*.ps1 -ErrorAction SilentlyContinue)
-
-foreach ($Module in @($Public + $Private)) {
-    try {
-        . $Module.FullName
-    } catch {
-        Write-Error -Message "Failed to import function $($Module.FullName): $_"
+# Dot source the public and private function files.
+# Exports are controlled by FunctionsToExport in the module manifest, so no Export-ModuleMember call is needed.
+foreach ($Folder in @('Public', 'Private')) {
+    $FolderPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Src') -ChildPath $Folder
+    if (Test-Path -Path $FolderPath) {
+        foreach ($File in @(Get-ChildItem -Path $FolderPath -Filter '*.ps1' -Recurse)) {
+            try {
+                . $File.FullName
+            } catch {
+                Write-Warning "Failed to import function $($File.FullName): $_"
+            }
+        }
     }
 }
-
-Export-ModuleMember -Function $Public.BaseName

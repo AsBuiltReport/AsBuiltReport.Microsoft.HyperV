@@ -8,7 +8,6 @@
         Health checks highlight clusters without an active self-updating role and a last run that did not
         succeed.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

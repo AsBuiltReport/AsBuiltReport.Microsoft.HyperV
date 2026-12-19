@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ##### This project is community maintained and has no sponsorship from Microsoft, its employees or any of its affiliates.
 
+## [Unreleased]
+
+## [1.0.0] - 2026-12-16
+
+### Added
+
+- iSCSI initiator of every host (InfoLevel Storage3Tier 1) in the shared block storage section: initiator name, state and start type of the iSCSI Initiator service, number of targets and sessions; the operational status of the software initiator port is left out, because it often reports Port Error while all sessions are connected
+- Health checks (Storage3Tier.IscsiSession): a different number of sessions per target between the cluster nodes, and an iSCSI Initiator service that is not running or does not start automatically
+- Helper `Resolve-HvIscsiInitiator` with Pester tests
+- Sample reports (Word and HTML) of a two-node Storage Spaces Direct cluster in the `Samples` folder
+- iSCSI sessions show the authentication (CHAP), header and data digests and the bound initiator address; the session table is sorted by host, target, initiator address and target address
+- iSCSI path overview per host and target with the sessions per initiator network (cluster network or subnet); health check for targets that a host reaches over a single initiator network, disconnected sessions are highlighted
+- iSCSI network interfaces with IPv4 MTU, jumbo packet and DNS registration; health check `Storage3Tier.IscsiAdapter` for interfaces without jumbo frames or with DNS registration
+- Load balance policy of every shared disk (from `mpclaim -s -d`, read only)
+- Health check for RoCE adapters without PFC on hosts whose live migration uses SMB
+- Helpers `Resolve-HvMpioDisk`, `Format-HvMpioHardware`, `Resolve-HvIscsiPath`, `Resolve-HvIscsiAdapter` and `Resolve-HvRdmaType` with Pester tests
+- `.PARAMETER` help for Target, Credential and UseInteractiveAuth
+- Pester tests from the Plaster template: PSScriptAnalyzer without errors or warnings, Samples folder with a Word and an HTML sample; a test that the module exports only the functions in FunctionsToExport
+
+### Changed
+
+- First release from the AsBuiltReport organisation repository and to the PowerShell Gallery
+- `Helpers.ps1` split into one file per function under `Src/Private`, named after the function; the unit tests load every helper file
+- Non-persistent iSCSI sessions to the same target are counted in the finding instead of being repeated; the target portal table no longer repeats the initiator name
+- README: installation links point to the AsBuiltReport organisation; the notes on the early development release and the missing PowerShell Gallery package are removed
+- Release workflow without the X (Twitter) post; Dependabot monitors GitHub Actions only; workflows use actions/checkout v7 and zentered/bluesky-post-action v0.4.3
+- PSScriptAnalyzer warnings in the test scripts suppressed with a justification (`New-*` test helpers that only build in-memory objects, `Write-Host` in the console test runner)
+- Requires AsBuiltReport.Core 1.6.5 (manifest, Pester workflow and test runner)
+- Module loader (`.psm1`) and test runner (`Tests/Invoke-Tests.ps1`) taken from the current Plaster template; the module's own test runner checks stay. The test runner now installs AsBuiltReport.Core
+- The script-scope variables shared by the sections are documented in the main function and cleared after every target
+- The function help no longer carries per-function version lines; the manifest and this changelog hold the module version
+- README states that the module runs on Windows only; `CLAUDE.md` and `.claude/` are no longer listed in `.gitignore`
+
+### Fixed
+
+- Shared disks of arrays whose serial numbers differ between `Get-Disk` and the MPIO driver (for example HPE 3PAR) were shown as not claimed by MPIO and raised the single path health check: the claim is now detected by the MPIO device path, the number of paths is assigned through `mpclaim -s -d` or normalised serial numbers, and a claimed disk with an unknown number of paths shows "Claimed, path count unknown" without a warning
+- MPIO supported hardware no longer lists the Windows placeholder "Vendor 8 Product 16" and names the automatic claim of iSCSI disks
+- The RDMA type of adapters whose `*NetworkDirectTechnology` setting is missing or has no value (for example NVIDIA/Mellanox ConnectX) is derived from a RoCE mode setting or the adapter model and marked as derived, so the RoCE PFC health check applies to them
+- The health check for nodes that own no roles only applies with at least as many roles as nodes that are up
+- German translations of the disk usage Auto-Select and Manual-Select are distinct from the service start types Automatic and Manual
+- A target that is not a fully qualified domain name no longer stops the whole report: it is validated inside its own try block (`Test-HvTargetName`) and named in the report with the reason, while the remaining targets are still documented
+
+## [0.4.6] - 2026-12-13
+
+### Removed
+
+- Sponsorship button (README and FUNDING.yml)
+
+## [0.4.5] - 2026-12-13
+
+### Changed
+
+- Virtual machine details (InfoLevel VirtualMachines 2) have the sub-sections Virtual Hard Disks and Network Adapters; a virtual machine without disks or adapters states this instead of omitting the table
+- README aligned to the current Plaster template: installation in template order (PowerShell, then GitHub), sections Sample Reports and Known Issues, in-development banner removed
+
 ## [0.4.4] - 2026-12-10
 
 ### Added

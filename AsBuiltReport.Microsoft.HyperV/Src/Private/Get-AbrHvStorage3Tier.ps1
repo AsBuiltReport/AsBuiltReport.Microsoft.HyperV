@@ -3,14 +3,17 @@
     .SYNOPSIS
         Used by As Built Report to document shared block storage (3-tier) of a cluster or host.
     .DESCRIPTION
-        Documents the iSCSI sessions, Fibre Channel initiator ports, the Multipath I/O configuration, the
-        shared disks with their number of paths and the physical disk resources of the cluster.
-        InfoLevel 2 adds the iSCSI target portals and initiator names, further MPIO settings and the
-        supported hardware list.
-        Health checks highlight shared disks with a single path or without MPIO, iSCSI sessions that are not
-        connected or not persistent, and cluster disks that are not online.
+        Documents the iSCSI initiator, the sessions (with authentication, digests and bound initiator address),
+        the paths per target and initiator network and the iSCSI network interfaces, Fibre Channel initiator
+        ports, the Multipath I/O configuration, the shared disks with their number of paths and load balance
+        policy, and the physical disk resources of the cluster.
+        InfoLevel 2 adds the iSCSI target portals, further MPIO settings and the supported hardware list.
+        Health checks highlight shared disks with a single path or without MPIO, targets reached over a single
+        initiator network, iSCSI sessions that are not connected or not persistent, a different number of
+        iSCSI sessions per target between the nodes, an iSCSI Initiator service that does not start
+        automatically, iSCSI interfaces without jumbo frames or with DNS registration, and cluster disks that
+        are not online.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th
@@ -43,13 +46,21 @@
                         $MpioFeature = Get-WindowsFeature -Name 'Multipath-IO' -ErrorAction SilentlyContinue
                         $MpioInstalled = [bool]($MpioFeature -and $MpioFeature.Installed)
 
-                        # MPIO path count per disk serial number (read-only WMI class of the MPIO driver).
-                        $PathCount = @{}
+                        # MPIO disks with their number of paths (read-only WMI class of the MPIO driver) and the assignment of
+                        # MPIO disks to system disks with the load balance policy of every disk (mpclaim only reads with -s).
+                        $MpioDrives = @()
+                        $Mpclaim = @()
                         if ($MpioInstalled) {
-                            foreach ($DiskInfo in @(Get-CimInstance -Namespace 'root\wmi' -ClassName 'MPIO_DISK_INFO' -ErrorAction SilentlyContinue)) {
-                                foreach ($Drive in @($DiskInfo.DriveInfo | Where-Object { $_ })) {
-                                    $PathCount[([string]$Drive.SerialNumber).Trim()] = [int]$Drive.NumberPaths
-                                }
+                            $MpioDrives = @(Get-CimInstance -Namespace 'root\wmi' -ClassName 'MPIO_DISK_INFO' -ErrorAction SilentlyContinue |
+                                    ForEach-Object { @($_.DriveInfo | Where-Object { $_ }) } | ForEach-Object {
+                                        [PSCustomObject]@{
+                                            Name = [string]$_.Name
+                                            SerialNumber = [string]$_.SerialNumber
+                                            NumberPaths = [string]$_.NumberPaths
+                                        }
+                                    })
+                            if (Get-Command -Name 'mpclaim.exe' -ErrorAction SilentlyContinue) {
+                                $Mpclaim = [string[]]@(& mpclaim.exe -s -d 2>$null)
                             }
                         }
 
@@ -78,21 +89,26 @@
                                 $Bus = [string]$_.BusType
                                 $Bus -in 'iSCSI', 'FibreChannel', 'Fibre Channel' -or ($Bus -eq 'SAS' -and $IsCluster -and $_.IsClustered)
                             } | ForEach-Object {
-                                $Serial = ([string]$_.SerialNumber).Trim()
                                 [PSCustomObject]@{
                                     Number = [string]$_.Number
                                     FriendlyName = [string]$_.FriendlyName
-                                    SerialNumber = $Serial
+                                    SerialNumber = ([string]$_.SerialNumber).Trim()
+                                    Path = [string]$_.Path
                                     BusType = [string]$_.BusType
                                     Size = [double]$_.Size
                                     IsClustered = [string][bool]$_.IsClustered
-                                    Paths = $(if ($PathCount.ContainsKey($Serial)) { $PathCount[$Serial] } else { $null })
                                 }
                             })
 
                         $IscsiSessions = @()
                         $IscsiPortals = @()
+                        $IscsiAdapters = @()
+                        $IscsiService = $null
                         if ($HasIscsi) {
+                            $Service = Get-Service -Name 'MSiSCSI' -ErrorAction SilentlyContinue
+                            if ($Service) {
+                                $IscsiService = [PSCustomObject]@{ Status = [string]$Service.Status; StartType = [string]$Service.StartType }
+                            }
                             $IscsiSessions = @(Get-IscsiSession -ErrorAction SilentlyContinue | ForEach-Object {
                                     $Session = $_
                                     $Connections = @(Get-IscsiConnection -IscsiSession $Session -ErrorAction SilentlyContinue)
@@ -100,11 +116,32 @@
                                         TargetNodeAddress = [string]$Session.TargetNodeAddress
                                         IsConnected = [string][bool]$Session.IsConnected
                                         IsPersistent = [string][bool]$Session.IsPersistent
+                                        AuthenticationType = [string]$Session.AuthenticationType
+                                        IsHeaderDigest = [string][bool]$Session.IsHeaderDigest
+                                        IsDataDigest = [string][bool]$Session.IsDataDigest
+                                        InitiatorPortalAddress = [string]$Session.InitiatorPortalAddress
                                         Connections = $Connections.Count
                                         InitiatorAddresses = [string[]]@($Connections | ForEach-Object { [string]$_.InitiatorAddress } | Select-Object -Unique)
                                         TargetAddresses = [string[]]@($Connections | ForEach-Object {
                                                 '{0}:{1}' -f $_.TargetAddress, $_.TargetPortNumber
                                             } | Select-Object -Unique)
+                                    }
+                                })
+                            # Network interfaces with the initiator addresses of the sessions.
+                            $IscsiAdapters = @(foreach ($Address in @($IscsiSessions | ForEach-Object { @($_.InitiatorAddresses) } | Where-Object { $_ } | Sort-Object -Unique)) {
+                                    $IpInfo = Get-NetIPAddress -IPAddress $Address -ErrorAction SilentlyContinue | Select-Object -First 1
+                                    if (-not $IpInfo) {
+                                        continue
+                                    }
+                                    $Alias = [string]$IpInfo.InterfaceAlias
+                                    $Jumbo = Get-NetAdapterAdvancedProperty -Name $Alias -RegistryKeyword '*JumboPacket' -ErrorAction SilentlyContinue | Select-Object -First 1
+                                    $Dns = Get-DnsClient -InterfaceAlias $Alias -ErrorAction SilentlyContinue | Select-Object -First 1
+                                    [PSCustomObject]@{
+                                        Name = $Alias
+                                        IPAddress = '{0}/{1}' -f $IpInfo.IPAddress, $IpInfo.PrefixLength
+                                        Mtu = [string](Get-NetIPInterface -InterfaceAlias $Alias -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1).NlMtu
+                                        JumboPacket = $(if ($Jumbo) { [string](@($Jumbo.RegistryValue) | Select-Object -First 1) } else { '' })
+                                        RegisterInDns = $(if ($Dns) { [string][bool]$Dns.RegisterThisConnectionsAddress } else { '' })
                                     }
                                 })
                             $IscsiPortals = @(Get-IscsiTargetPortal -ErrorAction SilentlyContinue | ForEach-Object {
@@ -119,9 +156,13 @@
                         [PSCustomObject]@{
                             MpioInstalled = [string]$MpioInstalled
                             Mpio = $Mpio
+                            MpioDrives = $MpioDrives
+                            Mpclaim = $Mpclaim
                             Disks = $Disks
                             IscsiSessions = $IscsiSessions
                             IscsiPortals = $IscsiPortals
+                            IscsiAdapters = $IscsiAdapters
+                            IscsiService = $IscsiService
                             IscsiInitiator = [string[]]@($InitiatorPorts | Where-Object { [string]$_.ConnectionType -eq 'iSCSI' } |
                                     ForEach-Object { [string]$_.NodeAddress })
                             FcPorts = @($InitiatorPorts | Where-Object { [string]$_.ConnectionType -match '^Fibre ?Channel$' } | ForEach-Object {
@@ -159,24 +200,130 @@
                         } | Sort-Object -Property Name)
                 }
 
+                $ClusterNetworks = @()
+                if ($IsCluster) {
+                    $ClusterNetworks = @(Invoke-Command -Session $HvClusterSession -ErrorAction SilentlyContinue -ScriptBlock {
+                            Get-ClusterNetwork -ErrorAction SilentlyContinue | ForEach-Object {
+                                $Network = $_
+                                [PSCustomObject]@{
+                                    Name = [string]$Network.Name
+                                    Subnets = [string[]]@(for ($Index = 0; $Index -lt @($Network.Ipv4Addresses).Count; $Index++) {
+                                            '{0}/{1}' -f @($Network.Ipv4Addresses)[$Index], @($Network.Ipv4PrefixLengths)[$Index]
+                                        })
+                                }
+                            }
+                        })
+                }
+
+                # MPIO claim, number of paths and load balance policy of every shared disk.
+                foreach ($HostItem in $StorageData) {
+                    $MpioDisks = @(Resolve-HvMpioDisk -Disk @($HostItem.Disks) -MpioDrive @($HostItem.MpioDrives) -MpclaimOutput @($HostItem.Mpclaim))
+                    foreach ($Disk in @($HostItem.Disks | Where-Object { $_ })) {
+                        $State = $MpioDisks | Where-Object { $_.Number -eq [string]$Disk.Number } | Select-Object -First 1
+                        $Disk | Add-Member -MemberType NoteProperty -Name 'Claimed' -Value $(if ($State) { $State.Claimed } else { 'False' }) -Force
+                        $Disk | Add-Member -MemberType NoteProperty -Name 'Paths' -Value $(if ($State) { $State.Paths } else { $null }) -Force
+                        $Disk | Add-Member -MemberType NoteProperty -Name 'Policy' -Value $(if ($State) { $State.Policy } else { '' }) -Force
+                    }
+                }
+
+                # iSCSI paths per target and initiator network; the initiator addresses get the prefix length of their interface.
+                $PathInput = @(foreach ($HostItem in $StorageData) {
+                        $Prefixes = @{}
+                        foreach ($Adapter in @($HostItem.IscsiAdapters | Where-Object { $_ })) {
+                            $Prefixes[([string]$Adapter.IPAddress).Split('/')[0]] = [string]$Adapter.IPAddress
+                        }
+                        [PSCustomObject]@{
+                            NodeName = $HostItem.NodeName
+                            IscsiSessions = @(foreach ($Session in @($HostItem.IscsiSessions | Where-Object { $_ })) {
+                                    [PSCustomObject]@{
+                                        TargetNodeAddress = $Session.TargetNodeAddress
+                                        IsConnected = $Session.IsConnected
+                                        InitiatorAddresses = [string[]]@(@($Session.InitiatorAddresses) | Where-Object { $_ } | ForEach-Object {
+                                                if ($Prefixes.ContainsKey([string]$_)) { $Prefixes[[string]$_] } else { [string]$_ }
+                                            })
+                                    }
+                                })
+                        }
+                    })
+                $IscsiPaths = @(Resolve-HvIscsiPath -StorageData $PathInput -ClusterNetwork $ClusterNetworks)
+                $AdapterFindings = @(foreach ($HostItem in $StorageData) {
+                        Resolve-HvIscsiAdapter -Adapter @($HostItem.IscsiAdapters) | ForEach-Object {
+                            $_ | Add-Member -MemberType NoteProperty -Name 'NodeName' -Value $HostItem.NodeName -PassThru
+                        }
+                    })
+
                 $Findings = @(foreach ($HostItem in $StorageData) {
                         Resolve-HvStoragePath -StorageData $HostItem | ForEach-Object {
                             $_ | Add-Member -MemberType NoteProperty -Name 'NodeName' -Value $HostItem.NodeName -PassThru
                         }
                     })
+                $InitiatorFindings = @(Resolve-HvIscsiInitiator -StorageData $StorageData -IsCluster:$IsCluster)
                 #endregion Collection
 
                 #region Objects
+                # The operational status of the software initiator port is left out: it often reports 'Port Error'
+                # while all sessions are connected, because the port has no link state of its own.
+                $InitiatorObj = @(foreach ($HostItem in $StorageData) {
+                        $Sessions = @($HostItem.IscsiSessions | Where-Object { $_ })
+                        if ($Sessions.Count -eq 0 -and @($HostItem.IscsiPortals | Where-Object { $_ }).Count -eq 0) {
+                            continue
+                        }
+                        [PSCustomObject][ordered]@{
+                            $LocalizedData.HostName = $HostItem.NodeName
+                            $LocalizedData.InitiatorName = ConvertTo-HvDisplayValue $HostItem.IscsiInitiator
+                            $LocalizedData.ServiceStatus = $(if ($HostItem.IscsiService) { ConvertTo-HvDisplayValue $HostItem.IscsiService.Status -Label } else { '--' })
+                            $LocalizedData.StartType = $(if ($HostItem.IscsiService) { ConvertTo-HvDisplayValue $HostItem.IscsiService.StartType -Label } else { '--' })
+                            $LocalizedData.Targets = @($Sessions | ForEach-Object { [string]$_.TargetNodeAddress } | Sort-Object -Unique).Count
+                            $LocalizedData.Sessions = $Sessions.Count
+                        }
+                    })
+                # Sorted by host, target, initiator address and target address; addresses sort by their numeric octets.
+                $AddressKey = {
+                    param ($Value)
+                    $First = [string](@($Value | Where-Object { $_ }) | Select-Object -First 1)
+                    (($First -split '[.:]') | ForEach-Object { if ($_ -match '^\d+$') { '{0:D5}' -f [int]$_ } else { $_ } }) -join '.'
+                }
                 $SessionObj = @(foreach ($HostItem in $StorageData) {
-                        foreach ($Session in @($HostItem.IscsiSessions | Sort-Object -Property TargetNodeAddress)) {
+                        $Sorted = @($HostItem.IscsiSessions | Where-Object { $_ } | Sort-Object -Property @{ Expression = { [string]$_.TargetNodeAddress } },
+                            @{ Expression = { & $AddressKey $_.InitiatorAddresses } }, @{ Expression = { & $AddressKey $_.TargetAddresses } })
+                        foreach ($Session in $Sorted) {
+                            $Auth = [string]$Session.AuthenticationType
+                            $AuthLabel = if ($Auth) { $LocalizedData["Auth$($Auth.ToUpperInvariant())"] }
+                            $Digests = @()
+                            if ($Session.IsHeaderDigest -eq 'True') { $Digests += $LocalizedData.DigestHeader }
+                            if ($Session.IsDataDigest -eq 'True') { $Digests += $LocalizedData.DigestData }
+                            $Bound = [string]$Session.InitiatorPortalAddress
                             [PSCustomObject][ordered]@{
                                 $LocalizedData.HostName = $HostItem.NodeName
                                 $LocalizedData.Target = $Session.TargetNodeAddress
                                 $LocalizedData.InitiatorAddress = ConvertTo-HvDisplayValue $Session.InitiatorAddresses
                                 $LocalizedData.TargetAddress = ConvertTo-HvDisplayValue $Session.TargetAddresses
                                 $LocalizedData.Connections = $Session.Connections
+                                $LocalizedData.Authentication = $(if ($AuthLabel) { $AuthLabel } else { ConvertTo-HvDisplayValue $Auth })
+                                $LocalizedData.Digest = $(if ($Digests.Count -gt 0) { $Digests -join ', ' } else { $LocalizedData.DigestNone })
+                                $LocalizedData.BoundInitiator = $(if ($Bound -and $Bound -notin '0.0.0.0', '::') { $Bound } else { $LocalizedData.ValueDefaultInitiator })
                                 $LocalizedData.Persistent = ConvertTo-HvDisplayValue ($Session.IsPersistent -eq 'True')
                                 $LocalizedData.Connected = ConvertTo-HvDisplayValue ($Session.IsConnected -eq 'True')
+                            }
+                        }
+                    })
+                $PathObj = @(foreach ($PathItem in $IscsiPaths) {
+                        [PSCustomObject][ordered]@{
+                            $LocalizedData.HostName = $PathItem.NodeName
+                            $LocalizedData.Target = $PathItem.Target
+                            $LocalizedData.Networks = ConvertTo-HvDisplayValue $PathItem.Networks
+                            $LocalizedData.ConnectedSessions = $LocalizedData.ValueOf -f $PathItem.Connected, $PathItem.Sessions
+                        }
+                    })
+                $IscsiAdapterObj = @(foreach ($HostItem in $StorageData) {
+                        foreach ($Adapter in @($HostItem.IscsiAdapters | Where-Object { $_ } | Sort-Object -Property Name)) {
+                            [PSCustomObject][ordered]@{
+                                $LocalizedData.HostName = $HostItem.NodeName
+                                $LocalizedData.Interface = $Adapter.Name
+                                $LocalizedData.IPAddress = ConvertTo-HvDisplayValue $Adapter.IPAddress
+                                $LocalizedData.Mtu = ConvertTo-HvDisplayValue $Adapter.Mtu
+                                $LocalizedData.JumboPacket = ConvertTo-HvDisplayValue $Adapter.JumboPacket
+                                $LocalizedData.RegisterInDns = $(if ($Adapter.RegisterInDns -eq '') { '--' } else { ConvertTo-HvDisplayValue ($Adapter.RegisterInDns -eq 'True') })
                             }
                         }
                     })
@@ -186,7 +333,6 @@
                             foreach ($Portal in @($HostItem.IscsiPortals)) {
                                 [PSCustomObject][ordered]@{
                                     $LocalizedData.HostName = $HostItem.NodeName
-                                    $LocalizedData.InitiatorName = ConvertTo-HvDisplayValue $HostItem.IscsiInitiator
                                     $LocalizedData.Portal = '{0}:{1}' -f $Portal.Address, $Portal.Port
                                     $LocalizedData.InitiatorAddress = ConvertTo-HvDisplayValue $Portal.InitiatorAddress
                                 }
@@ -218,7 +364,9 @@
                         if ($InfoLevel.Storage3Tier -ge 2) {
                             $InObj[$LocalizedData.PdoRemovePeriod] = $(if ($Mpio) { ConvertTo-HvDisplayValue $Mpio.PdoRemovePeriod } else { '--' })
                             $InObj[$LocalizedData.DiskTimeout] = $(if ($Mpio) { ConvertTo-HvDisplayValue $Mpio.DiskTimeout } else { '--' })
-                            $InObj[$LocalizedData.SupportedHardware] = $(if ($Mpio) { ConvertTo-HvDisplayValue $Mpio.SupportedHardware } else { '--' })
+                            $InObj[$LocalizedData.SupportedHardware] = $(if ($Mpio) {
+                                    ConvertTo-HvDisplayValue @(Format-HvMpioHardware -Hardware @($Mpio.SupportedHardware) -IscsiLabel $LocalizedData.IscsiAutoClaim)
+                                } else { '--' })
                         }
                         [PSCustomObject]$InObj
                     })
@@ -231,7 +379,18 @@
                                 $LocalizedData.DiskName = ConvertTo-HvDisplayValue $Disk.FriendlyName
                                 $LocalizedData.BusType = ConvertTo-HvDisplayValue $Disk.BusType
                                 $LocalizedData.Size = ConvertTo-HvSize $Disk.Size
-                                $LocalizedData.Paths = $(if ($null -ne $Disk.Paths -and [string]$Disk.Paths -ne '') { [string]$Disk.Paths } else { $LocalizedData.ValueNotClaimed })
+                                $LocalizedData.Paths = $(if ($null -ne $Disk.Paths -and [string]$Disk.Paths -ne '') {
+                                        [string]$Disk.Paths
+                                    } elseif ($Disk.Claimed -eq 'True') {
+                                        $LocalizedData.ValueClaimedUnknown
+                                    } else {
+                                        $LocalizedData.ValueNotClaimed
+                                    })
+                                $LocalizedData.DiskPolicy = $(if ($Disk.Policy -and $LocalizedData["Policy$($Disk.Policy)"]) {
+                                        $LocalizedData["Policy$($Disk.Policy)"]
+                                    } else {
+                                        ConvertTo-HvDisplayValue $Disk.Policy
+                                    })
                                 $LocalizedData.Clustered = ConvertTo-HvDisplayValue ($Disk.IsClustered -eq 'True')
                             }
                         }
@@ -271,6 +430,38 @@
                             Set-Style -Style $Finding.Severity -Property $Column
                     }
                 }
+                $ShowInitiatorCheck = ($Healthcheck.Storage3Tier.IscsiSession -and $InitiatorFindings.Count -gt 0)
+                if ($ShowInitiatorCheck) {
+                    foreach ($Finding in @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiServiceState' })) {
+                        $InitiatorObj | Where-Object { $_.$($LocalizedData.HostName) -eq $Finding.NodeName } |
+                            Set-Style -Style Warning -Property $LocalizedData.ServiceStatus, $LocalizedData.StartType
+                    }
+                    if (@($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiUnevenSessions' }).Count -gt 0) {
+                        $InitiatorObj | Set-Style -Style Warning -Property $LocalizedData.Sessions
+                    }
+                }
+                $SingleNetworkPaths = @($IscsiPaths | Where-Object { $_.SingleNetwork })
+                $ShowNetworkCheck = ($Healthcheck.Storage3Tier.PathRedundancy -and $SingleNetworkPaths.Count -gt 0)
+                if ($ShowNetworkCheck) {
+                    foreach ($PathItem in $SingleNetworkPaths) {
+                        $PathObj | Where-Object { $_.$($LocalizedData.HostName) -eq $PathItem.NodeName -and $_.$($LocalizedData.Target) -eq $PathItem.Target } |
+                            Set-Style -Style Warning -Property $LocalizedData.Networks
+                    }
+                }
+                if ($Healthcheck.Storage3Tier.IscsiSession) {
+                    foreach ($PathItem in @($IscsiPaths | Where-Object { $_.Disconnected })) {
+                        $PathObj | Where-Object { $_.$($LocalizedData.HostName) -eq $PathItem.NodeName -and $_.$($LocalizedData.Target) -eq $PathItem.Target } |
+                            Set-Style -Style Critical -Property $LocalizedData.ConnectedSessions
+                    }
+                }
+                $ShowAdapterCheck = ($Healthcheck.Storage3Tier.IscsiAdapter -and $AdapterFindings.Count -gt 0)
+                if ($ShowAdapterCheck) {
+                    foreach ($Finding in $AdapterFindings) {
+                        $Column = if ($Finding.Check -eq 'IscsiNoJumbo') { $LocalizedData.JumboPacket } else { $LocalizedData.RegisterInDns }
+                        $IscsiAdapterObj | Where-Object { $_.$($LocalizedData.HostName) -eq $Finding.NodeName -and $_.$($LocalizedData.Interface) -eq $Finding.Object } |
+                            Set-Style -Style Warning -Property $Column
+                    }
+                }
                 $DiskIssues = @($ClusterDisks | Where-Object { (ConvertTo-HvResourceSeverity $_.State) -ne 'Ok' })
                 $ShowClusterDiskCheck = ($Healthcheck.Storage3Tier.ClusterDiskState -and $DiskIssues.Count -gt 0)
                 if ($ShowClusterDiskCheck) {
@@ -279,10 +470,13 @@
                             Set-Style -Style (ConvertTo-HvResourceSeverity $Disk.State) -Property $LocalizedData.State
                     }
                 }
+                # One entry per object and host; several sessions to the same target are counted instead of repeated.
                 $FindingList = {
                     param ([String[]] $CheckNames)
-                    (@($Findings | Where-Object { $_.Check -in $CheckNames } | ForEach-Object {
-                                if ($_.Object) { '{0} ({1})' -f $_.Object, $_.NodeName } else { $_.NodeName }
+                    (@($Findings | Where-Object { $_.Check -in $CheckNames } | Group-Object -Property Object, NodeName | ForEach-Object {
+                                $First = $_.Group[0]
+                                $Where = if ($_.Count -gt 1) { '{0}, {1}x' -f $First.NodeName, $_.Count } else { $First.NodeName }
+                                if ($First.Object) { '{0} ({1})' -f $First.Object, $Where } else { $Where }
                             }) -join ', ')
                 }
                 #endregion Health checks
@@ -291,13 +485,37 @@
                     Paragraph ($LocalizedData.ParagraphSummary -f $HvObjectName)
                     BlankLine
 
-                    if ($SessionObj.Count -gt 0 -or $PortalObj.Count -gt 0) {
+                    if ($SessionObj.Count -gt 0 -or $PortalObj.Count -gt 0 -or $InitiatorObj.Count -gt 0) {
                         Section -Style Heading3 $LocalizedData.HeadingIscsi {
+                            if ($InitiatorObj.Count -gt 0) {
+                                $TableParams = @{
+                                    Name = "$($LocalizedData.TableIscsiInitiator) - $HvObjectName"
+                                    List = $false
+                                    ColumnWidths = 15, 41, 12, 12, 10, 10
+                                }
+                                if ($Report.ShowTableCaptions) {
+                                    $TableParams['Caption'] = "- $($TableParams.Name)"
+                                }
+                                $InitiatorObj | Table @TableParams
+                                if ($ShowInitiatorCheck) {
+                                    Paragraph $LocalizedData.HealthCheck -Bold -Underline
+                                    BlankLine
+                                    $ServiceHosts = @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiServiceState' } | ForEach-Object { $_.NodeName })
+                                    if ($ServiceHosts.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiServiceFinding -f ($ServiceHosts -join ', ')) -Recommendation $LocalizedData.IscsiServiceBP
+                                    }
+                                    $Uneven = @($InitiatorFindings | Where-Object { $_.Check -eq 'IscsiUnevenSessions' } | ForEach-Object { '{0} ({1})' -f $_.Object, $_.NodeName })
+                                    if ($Uneven.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiUnevenFinding -f ($Uneven -join '; ')) -Recommendation $LocalizedData.IscsiUnevenBP
+                                    }
+                                }
+                                BlankLine
+                            }
                             if ($SessionObj.Count -gt 0) {
                                 $TableParams = @{
                                     Name = "$($LocalizedData.TableIscsiSessions) - $HvObjectName"
                                     List = $false
-                                    ColumnWidths = 14, 28, 14, 16, 9, 10, 9
+                                    ColumnWidths = 10, 19, 10, 12, 7, 9, 8, 9, 8, 8
                                 }
                                 if ($Report.ShowTableCaptions) {
                                     $TableParams['Caption'] = "- $($TableParams.Name)"
@@ -316,12 +534,56 @@
                                     Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiNotPersistentFinding -f (& $FindingList 'IscsiNotPersistent')) -Recommendation $LocalizedData.IscsiNotPersistentBP
                                 }
                             }
+                            if ($PathObj.Count -gt 0) {
+                                BlankLine
+                                Paragraph $LocalizedData.ParagraphIscsiPaths
+                                BlankLine
+                                $TableParams = @{
+                                    Name = "$($LocalizedData.TableIscsiPaths) - $HvObjectName"
+                                    List = $false
+                                    ColumnWidths = 16, 34, 34, 16
+                                }
+                                if ($Report.ShowTableCaptions) {
+                                    $TableParams['Caption'] = "- $($TableParams.Name)"
+                                }
+                                $PathObj | Table @TableParams
+                                if ($ShowNetworkCheck) {
+                                    Paragraph $LocalizedData.HealthCheck -Bold -Underline
+                                    BlankLine
+                                    $Single = @($SingleNetworkPaths | ForEach-Object { '{0} ({1})' -f $_.Target, $_.NodeName })
+                                    Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiSingleNetworkFinding -f ($Single -join ', ')) -Recommendation $LocalizedData.IscsiSingleNetworkBP
+                                }
+                            }
+                            if ($IscsiAdapterObj.Count -gt 0) {
+                                BlankLine
+                                $TableParams = @{
+                                    Name = "$($LocalizedData.TableIscsiAdapters) - $HvObjectName"
+                                    List = $false
+                                    ColumnWidths = 16, 26, 20, 10, 14, 14
+                                }
+                                if ($Report.ShowTableCaptions) {
+                                    $TableParams['Caption'] = "- $($TableParams.Name)"
+                                }
+                                $IscsiAdapterObj | Table @TableParams
+                                if ($ShowAdapterCheck) {
+                                    Paragraph $LocalizedData.HealthCheck -Bold -Underline
+                                    BlankLine
+                                    $NoJumbo = @($AdapterFindings | Where-Object { $_.Check -eq 'IscsiNoJumbo' } | ForEach-Object { '{0} ({1})' -f $_.Object, $_.NodeName })
+                                    if ($NoJumbo.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiNoJumboFinding -f ($NoJumbo -join ', ')) -Recommendation $LocalizedData.IscsiNoJumboBP
+                                    }
+                                    $DnsRegistration = @($AdapterFindings | Where-Object { $_.Check -eq 'IscsiDnsRegistration' } | ForEach-Object { '{0} ({1})' -f $_.Object, $_.NodeName })
+                                    if ($DnsRegistration.Count -gt 0) {
+                                        Write-HvHealthCheck -Area $LocalizedData.Heading -Finding ($LocalizedData.IscsiDnsFinding -f ($DnsRegistration -join ', ')) -Recommendation $LocalizedData.IscsiDnsBP
+                                    }
+                                }
+                            }
                             if ($PortalObj.Count -gt 0) {
                                 BlankLine
                                 $TableParams = @{
                                     Name = "$($LocalizedData.TableIscsiPortals) - $HvObjectName"
                                     List = $false
-                                    ColumnWidths = 18, 42, 20, 20
+                                    ColumnWidths = 30, 35, 35
                                 }
                                 if ($Report.ShowTableCaptions) {
                                     $TableParams['Caption'] = "- $($TableParams.Name)"
@@ -370,7 +632,7 @@
                             $TableParams = @{
                                 Name = "$($LocalizedData.TableDisks) - $HvObjectName"
                                 List = $false
-                                ColumnWidths = 16, 9, 25, 13, 13, 12, 12
+                                ColumnWidths = 14, 7, 21, 10, 11, 13, 13, 11
                             }
                             if ($Report.ShowTableCaptions) {
                                 $TableParams['Caption'] = "- $($TableParams.Name)"

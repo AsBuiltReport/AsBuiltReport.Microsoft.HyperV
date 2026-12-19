@@ -5,12 +5,11 @@
     .DESCRIPTION
         Optional inventory of all virtual machines of the cluster or host (InfoLevel.VirtualMachines, disabled
         by default). InfoLevel 1 lists every virtual machine with host, state, version, processors, memory,
-        disks, network and checkpoints. InfoLevel 2 adds the details, virtual hard disks and network adapters
+        disks, network and checkpoints. InfoLevel 2 adds the details and the sub-sections Virtual Hard Disks and Network Adapters
         of every virtual machine.
         Health checks highlight virtual machines with checkpoints, virtual machines on cluster nodes that are
         not clustered, outdated configuration versions and network adapters without a virtual switch.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th
@@ -272,17 +271,20 @@
                                                 $LocalizedData.FileSize = ConvertTo-HvSize $Disk.FileSize
                                             }
                                         })
-                                    if ($DiskObj.Count -gt 0) {
-                                        BlankLine
-                                        $TableParams = @{
-                                            Name = "$($LocalizedData.TableVmDisks) - $($VM.Name)"
-                                            List = $false
-                                            ColumnWidths = 16, 44, 16, 12, 12
+                                    Section -Style Heading4 $LocalizedData.HeadingVmDisks {
+                                        if ($DiskObj.Count -gt 0) {
+                                            $TableParams = @{
+                                                Name = "$($LocalizedData.TableVmDisks) - $($VM.Name)"
+                                                List = $false
+                                                ColumnWidths = 16, 44, 16, 12, 12
+                                            }
+                                            if ($Report.ShowTableCaptions) {
+                                                $TableParams['Caption'] = "- $($TableParams.Name)"
+                                            }
+                                            $DiskObj | Table @TableParams
+                                        } else {
+                                            Paragraph $LocalizedData.NoVmDisks
                                         }
-                                        if ($Report.ShowTableCaptions) {
-                                            $TableParams['Caption'] = "- $($TableParams.Name)"
-                                        }
-                                        $DiskObj | Table @TableParams
                                     }
 
                                     $AdapterObj = @(foreach ($Adapter in @($VM.Adapters | Where-Object { $_ })) {
@@ -293,17 +295,20 @@
                                                 $LocalizedData.MacAddress = $(if ($Adapter.DynamicMac -eq 'True') { $LocalizedData.ValueDynamicMac } else { ConvertTo-HvDisplayValue $Adapter.MacAddress })
                                             }
                                         })
-                                    if ($AdapterObj.Count -gt 0) {
-                                        BlankLine
-                                        $TableParams = @{
-                                            Name = "$($LocalizedData.TableVmAdapters) - $($VM.Name)"
-                                            List = $false
-                                            ColumnWidths = 25, 30, 20, 25
+                                    Section -Style Heading4 $LocalizedData.HeadingVmAdapters {
+                                        if ($AdapterObj.Count -gt 0) {
+                                            $TableParams = @{
+                                                Name = "$($LocalizedData.TableVmAdapters) - $($VM.Name)"
+                                                List = $false
+                                                ColumnWidths = 25, 30, 20, 25
+                                            }
+                                            if ($Report.ShowTableCaptions) {
+                                                $TableParams['Caption'] = "- $($TableParams.Name)"
+                                            }
+                                            $AdapterObj | Table @TableParams
+                                        } else {
+                                            Paragraph $LocalizedData.NoVmAdapters
                                         }
-                                        if ($Report.ShowTableCaptions) {
-                                            $TableParams['Caption'] = "- $($TableParams.Name)"
-                                        }
-                                        $AdapterObj | Table @TableParams
                                     }
                                 }
                             }

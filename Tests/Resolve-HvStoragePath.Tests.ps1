@@ -2,8 +2,14 @@
 #
 # Run from the repository root: Invoke-Pester -Path .\Tests\Resolve-HvStoragePath.Tests.ps1
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The New-* test helpers only build in-memory test objects')]
+param ()
+
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private\Helpers.ps1')
+    # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
+    foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
+        . $HelperFile.FullName
+    }
 
     # A host with MPIO, two disks with two paths each and a persistent, connected iSCSI session.
     function New-TestStorageData {
@@ -43,6 +49,22 @@ Describe 'Resolve-HvStoragePath' {
         $Data = New-TestStorageData
         $Data.Disks[1].Paths = $null
         @(Resolve-HvStoragePath -StorageData $Data).Object | Should -Be @('2 (LUN02)')
+    }
+
+    It 'does not rate a disk that MPIO claims with an unknown number of paths' {
+        $Data = New-TestStorageData
+        $Data.Disks[0].Paths = $null
+        $Data.Disks[0] | Add-Member -MemberType NoteProperty -Name 'Claimed' -Value 'True'
+        $Data.Disks[1].Paths = $null
+        $Data.Disks[1] | Add-Member -MemberType NoteProperty -Name 'Claimed' -Value 'False'
+        @(Resolve-HvStoragePath -StorageData $Data).Object | Should -Be @('2 (LUN02)')
+    }
+
+    It 'still flags a claimed disk with a known single path' {
+        $Data = New-TestStorageData
+        $Data.Disks[0].Paths = 1
+        $Data.Disks[0] | Add-Member -MemberType NoteProperty -Name 'Claimed' -Value 'True'
+        @(Resolve-HvStoragePath -StorageData $Data).Object | Should -Be @('1 (LUN01)')
     }
 
     It 'flags shared disks without MPIO' {

@@ -6,8 +6,17 @@
         Documents the configuration of Microsoft Hyper-V hosts and failover clusters in Word/HTML/Text formats using PScribo.
         A target can be a failover cluster name, any cluster node or a standalone Hyper-V host (FQDN).
         Cluster nodes are discovered automatically and every cluster is documented once.
+    .PARAMETER Target
+        One or more failover clusters, cluster nodes or standalone Hyper-V hosts, each as a fully qualified domain
+        name (FQDN). Several nodes of one cluster are documented as one cluster. A target that is not an FQDN or
+        cannot be documented is named in the report with the reason; the remaining targets are still documented.
+    .PARAMETER Credential
+        The credential used to connect to the targets and to every discovered node with WinRM. The account needs
+        local administrator rights on the hosts.
+    .PARAMETER UseInteractiveAuth
+        Connects with the account of the current PowerShell session (Kerberos) instead of a credential, so no
+        password is needed. New-AsBuiltReport passes it when it is called with -UseInteractiveAuth.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th
@@ -34,6 +43,17 @@
         [PSCredential] $Credential,
         [Switch] $UseInteractiveAuth
     )
+
+    # Shared state in module scope. The section functions read these variables instead of querying the hosts
+    # again, which avoids repeated remoting.
+    #   Report, InfoLevel, Options, TextInfo  report configuration of the current run (set below)
+    #   HvClusterSession   PSSession to the cluster, or $null for a standalone host
+    #   HvNodeSessions     PSSession per node FQDN; one session per host avoids the Kerberos double hop
+    #   HvNodeFacts        facts of every node from Get-HvNodeFact, collected once during discovery
+    #   HvEnvironment      environment type and storage topology from Resolve-HvEnvironmentType
+    #   HvObjectName       short name of the cluster or host, used in table names
+    #   HvHealthFindings   health check findings of the target, listed in the Health Check Summary
+    # The per-target variables are set before each target and cleared in its finally block.
 
     # Display report module information using Core function
     Write-ReportModuleInfo -ModuleName 'Microsoft.HyperV'
@@ -77,11 +97,6 @@
     #region foreach loop
     foreach ($System in $Target) {
 
-        # Kerberos needs a DNS name, and node FQDNs are derived from the cluster DNS domain.
-        if ($System -match '^\d{1,3}(\.\d{1,3}){3}$' -or $System -notmatch '\.') {
-            throw ($LocalizedData.FqdnRequired -f $System)
-        }
-
         $TargetSession = $null
         $script:HvClusterSession = $null
         $script:HvNodeSessions = [ordered]@{}
@@ -92,6 +107,11 @@
         $script:HvHealthFindings = New-Object -TypeName System.Collections.Generic.List[Object]
 
         try {
+            # Kerberos needs a DNS name, and node FQDNs are derived from the cluster DNS domain. An invalid target
+            # is reported under its own heading by the catch block; the remaining targets are still documented.
+            if (-not (Test-HvTargetName -Name $System)) {
+                throw ($LocalizedData.FqdnRequired -f $System)
+            }
             Write-PScriboMessage ($LocalizedData.Connecting -f $System)
             $TargetSession = Connect-HvNode -ComputerName $System @ConnectParams
 
@@ -219,6 +239,13 @@
             foreach ($OpenSession in $OpenSessions) {
                 Remove-PSSession -Session $OpenSession -ErrorAction SilentlyContinue
             }
+            # Clear the per-target state, so that nothing of this target remains in module scope.
+            $script:HvClusterSession = $null
+            $script:HvNodeSessions = [ordered]@{}
+            $script:HvNodeFacts = @()
+            $script:HvEnvironment = $null
+            $script:HvObjectName = $null
+            $script:HvHealthFindings = $null
         }
     }
     #endregion foreach loop

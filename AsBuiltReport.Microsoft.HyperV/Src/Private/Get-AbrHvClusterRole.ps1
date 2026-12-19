@@ -7,7 +7,6 @@
         state, start priority and preferred owners. InfoLevel 2 adds the failover and failback settings.
         A health check highlights roles that failed or are only partially online.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

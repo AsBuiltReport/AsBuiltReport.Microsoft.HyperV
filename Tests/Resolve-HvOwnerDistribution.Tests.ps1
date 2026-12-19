@@ -2,8 +2,14 @@
 #
 # Run from the repository root: Invoke-Pester -Path .\Tests\Resolve-HvOwnerDistribution.Tests.ps1
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The New-* test helpers only build in-memory test objects')]
+param ()
+
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private\Helpers.ps1')
+    # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
+    foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
+        . $HelperFile.FullName
+    }
 
     function New-NodeState {
         param ([String] $Node01 = 'Up', [String] $Node02 = 'Up', [String] $Node03)
@@ -46,6 +52,15 @@ Describe 'Resolve-HvOwnerDistribution' {
     }
 
     It 'compares the node names case-insensitively' {
-        Resolve-HvOwnerDistribution -OwnerNode @('NODE01') -NodeState (New-NodeState) | Should -Be 'node02'
+        Resolve-HvOwnerDistribution -OwnerNode @('NODE01', 'node01') -NodeState (New-NodeState) | Should -Be 'node02'
+    }
+
+    It 'reports nothing when there are fewer roles than nodes that are up' {
+        # Two test VMs on a three-node cluster: one node cannot own a role.
+        Resolve-HvOwnerDistribution -OwnerNode @('node01', 'node02') -NodeState (New-NodeState -Node03 'Up') | Should -BeNullOrEmpty
+    }
+
+    It 'reports the idle node when there are as many roles as nodes that are up' {
+        Resolve-HvOwnerDistribution -OwnerNode @('node01', 'node01', 'node02') -NodeState (New-NodeState -Node03 'Up') | Should -Be 'node03'
     }
 }

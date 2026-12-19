@@ -2,8 +2,14 @@
 #
 # Run from the repository root: Invoke-Pester -Path .\Tests\Resolve-HvNetworkFinding.Tests.ps1
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The New-* test helpers only build in-memory test objects')]
+param ()
+
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private\Helpers.ps1')
+    # Helper functions: one file per function in Src\Private (the Get-Abr* section functions need PScribo and are not loaded)
+    foreach ($HelperFile in Get-ChildItem -Path (Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV\Src\Private') -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Get-Abr*' }) {
+        . $HelperFile.FullName
+    }
 
     # Converged host: SET switch over two RoCEv2 adapters, two mapped RDMA vNICs on the storage network,
     # PFC on priority 3 and ETS classes for SMB (3) and the cluster heartbeat (7).
@@ -352,7 +358,16 @@ Describe 'Resolve-HvNetworkFinding' {
             $Result.Object | Should -Be @('pNIC1', 'pNIC2')
         }
 
-        It 'flags RoCE with DCB disabled on the adapter' {
+        It 'names live migration over SMB for RoCE without PFC' {
+        $Data = New-TestNetworkData
+        $Data.Qos.PfcPriorities = @()
+        $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
+        $Result = @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -like 'RocePfc*' })
+        $Result.Check | Should -Be @('RocePfcMigration', 'RocePfcMigration')
+        $Result.Object | Should -Be @('pNIC1', 'pNIC2')
+    }
+
+    It 'flags RoCE with DCB disabled on the adapter' {
             $Data = New-TestNetworkData
             $Data.Adapters[0].DcbEnabled = 'False'
             @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -eq 'RocePfc' }).Object | Should -Be @('pNIC1')

@@ -13,7 +13,6 @@
         SMB connections are listed as the reporting session sees them; shares without a visible connection
         show '--' and are not rated.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

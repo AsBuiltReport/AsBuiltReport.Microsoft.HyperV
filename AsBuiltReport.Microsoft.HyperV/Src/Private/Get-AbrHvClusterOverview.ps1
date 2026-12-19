@@ -6,7 +6,6 @@
         Documents cluster-wide settings and a node summary including the OS build of every node,
         so differing patch levels between nodes are visible at a glance.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

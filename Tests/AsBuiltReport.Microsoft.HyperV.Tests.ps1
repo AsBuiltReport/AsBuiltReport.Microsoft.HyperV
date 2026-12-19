@@ -30,6 +30,11 @@ Describe 'AsBuiltReport.Microsoft.HyperV' {
             $commands.Name | Should -Contain 'Invoke-AsBuiltReport.Microsoft.HyperV'
         }
 
+        It 'exports only the functions named in FunctionsToExport' {
+            # The .psm1 dot sources every file without Export-ModuleMember; the manifest decides the exports.
+            @(Get-Command -Module 'AsBuiltReport.Microsoft.HyperV').Name | Should -Be @('Invoke-AsBuiltReport.Microsoft.HyperV')
+        }
+
         It 'accepts the parameters New-AsBuiltReport passes' {
             # New-AsBuiltReport passes -Credential or -UseInteractiveAuth (current account, no password).
             $Parameters = (Get-Command -Name 'Invoke-AsBuiltReport.Microsoft.HyperV').Parameters
@@ -103,6 +108,32 @@ Describe 'AsBuiltReport.Microsoft.HyperV' {
                 $TableName.Groups['value'].Value | Should -Match '^\$\(\$LocalizedData\.\w+\) - .+$'
             }
             ([regex]::Matches($Text, '\$TableParams\[''Caption''\] = "- \$\(\$TableParams\.Name\)"')).Count | Should -Be $TableNames.Count
+        }
+
+    }
+
+    Context 'Repository' {
+
+        It 'has a Samples folder with a README' {
+            Join-Path $PSScriptRoot '..\Samples' | Should -Exist
+            Join-Path $PSScriptRoot '..\Samples\README.md' | Should -Exist
+        }
+
+        It 'has a Word and an HTML sample report' {
+            $Samples = Join-Path $PSScriptRoot '..\Samples'
+            @(Get-ChildItem -Path $Samples -Filter '*.docx').Count | Should -BeGreaterThan 0
+            @(Get-ChildItem -Path $Samples -Filter '*.html').Count | Should -BeGreaterThan 0
+        }
+
+    }
+
+    Context 'Code Quality' {
+
+        It 'passes PSScriptAnalyzer with no errors or warnings' {
+            $ModuleFolder = Join-Path $PSScriptRoot '..\AsBuiltReport.Microsoft.HyperV'
+            $Settings = Join-Path $PSScriptRoot '..\.github\workflows\PSScriptAnalyzerSettings.psd1'
+            $Results = @(Invoke-ScriptAnalyzer -Path $ModuleFolder -Recurse -Settings $Settings -Severity Error, Warning)
+            $Results | ForEach-Object { "$($_.ScriptName):$($_.Line) $($_.RuleName): $($_.Message)" } | Should -BeNullOrEmpty
         }
 
     }

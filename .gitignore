@@ -10,10 +10,6 @@ debug.log
 Tests/testResults.xml
 Tests/coverage.xml
 
-### Local development context ###
-CLAUDE.md
-.claude/
-
 ### vscode ###
 .vscode/tasks.json
 .vscode/launch.json

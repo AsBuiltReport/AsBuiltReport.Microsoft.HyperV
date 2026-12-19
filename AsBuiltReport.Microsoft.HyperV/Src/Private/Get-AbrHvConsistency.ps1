@@ -7,7 +7,6 @@
         features between the nodes. InfoLevel 1 shows the compared categories and the deviations; InfoLevel 2
         adds the full comparison per category. Health checks highlight deviations per category.
     .NOTES
-        Version:        0.1.0
         Author:         Silas Süßmilch
         Twitter:        @AsBuiltReport
         Github:         ex0th

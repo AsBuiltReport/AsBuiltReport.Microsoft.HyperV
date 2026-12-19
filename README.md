@@ -20,13 +20,7 @@
         <img src="https://img.shields.io/github/contributors/AsBuiltReport/AsBuiltReport.Microsoft.HyperV.svg?color=012456"/></a>
 </p>
 
-<p align="center">
-    <a href='https://ko-fi.com/B0B7DDGZ7' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://ko-fi.com/img/githubbutton_sm.svg' border='0' alt='Want to keep alive this project? Support me on Ko-fi' /></a>
-</p>
 <!-- ********** DO NOT EDIT THESE LINKS ********** -->
-
-<!-- ********** REMOVE THIS MESSAGE WHEN THE MODULE IS FUNCTIONAL ********** -->
-## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/in-development.svg" alt="" width="24" height="24" align="top"> THIS ASBUILTREPORT MODULE IS CURRENTLY IN DEVELOPMENT AND MIGHT NOT YET BE FUNCTIONAL
 
 Microsoft Hyper-V As Built Report is a PowerShell module which works in conjunction with [AsBuiltReport.Core](https://github.com/AsBuiltReport/AsBuiltReport.Core).
 
@@ -59,9 +53,6 @@ The Microsoft Hyper-V As Built Report supports the following versions;
 - Windows Server 2016, 2019, 2022 and 2025 with the Hyper-V role (standalone and failover cluster)
 - Azure Local (formerly Azure Stack HCI)
 
-> [!NOTE]
-> Version 0.4.4 is an early development release and has only been tested against a few clusters.
-
 ### PowerShell
 This report is compatible with the following PowerShell versions;
 
@@ -88,7 +79,7 @@ Windows PowerShell 5.1 or PowerShell 7 on Windows and the following PowerShell m
 - [AsBuiltReport.Core Module](https://www.powershellgallery.com/packages/AsBuiltReport.Core/)
 - [AsBuiltReport.Microsoft.HyperV Module](https://www.powershellgallery.com/packages/AsBuiltReport.Microsoft.HyperV/)
 
-No additional modules are needed on the reporting machine. All data is collected through WinRM with the in-box modules on the documented hosts (`Hyper-V`, `FailoverClusters`, `Storage`, `NetAdapter`, `MPIO`, `iSCSI`).
+The module runs on Windows only: it connects with WinRM and uses the Windows PowerShell modules of the documented hosts, and its tests run on Windows in CI. No additional modules are needed on the reporting machine. All data is collected through WinRM with the in-box modules on the documented hosts (`Hyper-V`, `FailoverClusters`, `Storage`, `NetAdapter`, `MPIO`, `iSCSI`).
 
 ### WinRM
 - Use the **FQDN** of the cluster or host as target. IP addresses are rejected because Kerberos needs a DNS name, and node FQDNs are built from the cluster DNS domain.
@@ -101,11 +92,17 @@ A member of the local Administrators group on every documented host. Several Hyp
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/module-installation.svg" alt="" width="24" height="24" align="top"> Module Installation
 
-> [!NOTE]
-> The module is not yet published to the PowerShell Gallery. Until then, install it from GitHub as described below.
+### PowerShell
+```powershell
+# Install
+Install-Module -Name AsBuiltReport.Microsoft.HyperV -Scope CurrentUser
 
-### Quick Start (GitHub)
-Run the following on the machine that generates the report (not on the Hyper-V hosts), in Windows PowerShell 5.1 or PowerShell 7. Nothing is installed on the documented hosts.
+# Update
+Update-Module -Name AsBuiltReport.Microsoft.HyperV
+```
+
+### GitHub
+If you are unable to use the PowerShell Gallery, you can still install the module manually. Run the following on the machine that generates the report (not on the Hyper-V hosts), in Windows PowerShell 5.1 or PowerShell 7. Nothing is installed on the documented hosts.
 
 **1. Install AsBuiltReport.Core** from the PowerShell Gallery:
 ```powershell
@@ -119,7 +116,7 @@ Install-Module -Name AsBuiltReport.Core -Scope CurrentUser
 
 $Zip = Join-Path $env:TEMP 'AsBuiltReport.Microsoft.HyperV.zip'
 $Extract = Join-Path $env:TEMP 'AsBuiltReport.Microsoft.HyperV'
-Invoke-WebRequest -Uri 'https://github.com/ex0th/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip' -OutFile $Zip
+Invoke-WebRequest -Uri 'https://github.com/AsBuiltReport/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip' -OutFile $Zip
 Expand-Archive -Path $Zip -DestinationPath $Extract -Force
 
 # Windows PowerShell 5.1 and PowerShell 7 use different user module folders
@@ -151,27 +148,17 @@ On the first run, `New-AsBuiltReport` asks for the general AsBuiltReport setting
 
 **Uninstall:** delete the `AsBuiltReport.Microsoft.HyperV` folder from the module folder used in step 2.
 
-### Manual Installation
+#### Offline Installation
 If the reporting machine has no internet access:
 
-1. Download the [code package](https://github.com/ex0th/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip) on another machine and install `AsBuiltReport.Core` there with `Save-Module -Name AsBuiltReport.Core -Path <folder>` (this also saves its dependencies).
+1. Download the [code package](https://github.com/AsBuiltReport/AsBuiltReport.Microsoft.HyperV/archive/refs/heads/master.zip) on another machine and install `AsBuiltReport.Core` there with `Save-Module -Name AsBuiltReport.Core -Path <folder>` (this also saves its dependencies).
 2. Copy the folders to the reporting machine and extract the zip file.
 3. Copy the folder `AsBuiltReport.Microsoft.HyperV` (the inner one, containing the `.psd1` file) and the saved modules to a path listed in `$env:PSModulePath`, for example `Documents\WindowsPowerShell\Modules`. The folder name must stay `AsBuiltReport.Microsoft.HyperV`.
 4. Unblock the downloaded files:
     ```powershell
     Get-ChildItem -Path "$([Environment]::GetFolderPath('MyDocuments'))\WindowsPowerShell\Modules" -Recurse -File | Unblock-File
     ```
-5. Close and reopen the PowerShell window and continue with step 3 of the Quick Start.
-
-### PowerShell Gallery
-Once the module is published:
-```powershell
-# Install
-Install-Module -Name AsBuiltReport.Microsoft.HyperV -Scope CurrentUser
-
-# Update
-Update-Module -Name AsBuiltReport.Microsoft.HyperV
-```
+5. Close and reopen the PowerShell window and continue with step 3 of the GitHub installation above.
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/configuration.svg" alt="" width="24" height="24" align="top"> Configuration
 
@@ -262,7 +249,7 @@ The **Healthcheck** schema is used to toggle health checks on or off.
 | Cluster.NetworkState            | true / false | true    | Highlights cluster networks and interfaces that are down or failed (critical) or otherwise not up (warning) | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Cluster.NetworkRedundancy       | true / false | true    | Highlights clusters with fewer than two networks for cluster communication   | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Cluster.RoleState               | true / false | true    | Highlights roles that failed (critical) or are partially online or pending (warning) | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
-| Cluster.RoleDistribution        | true / false | true    | Highlights nodes that are up but own no roles while another node runs them (paused nodes are ignored); notes when all Cluster Shared Volumes have the same owner | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
+| Cluster.RoleDistribution        | true / false | true    | Highlights nodes that are up but own no roles while another node runs them, if there are at least as many roles as nodes that are up (paused nodes are ignored); notes when all Cluster Shared Volumes have the same owner | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Cluster.CsvState                | true / false | true    | Highlights Cluster Shared Volumes that are failed or offline (critical) or in maintenance mode (warning) | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Cluster.CsvRedirectedAccess     | true / false | true    | Highlights Cluster Shared Volumes with redirected I/O for a reason other than ReFS | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Cluster.CsvFreeSpace            | true / false | true    | Highlights Cluster Shared Volumes with less than 20 % (warning) or 10 % (critical) free space | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
@@ -278,7 +265,7 @@ The **Healthcheck** schema is used to toggle health checks on or off.
 | Networking.SetMemberState       | true / false | true    | Highlights members of SET switches that are not up (team without redundancy) | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Networking.SetMemberLinkSpeed   | true / false | true    | Highlights SET switches whose members have different link speeds              | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Networking.RdmaState            | true / false | true    | Highlights S2D hosts that use no RDMA on any storage path, and the RDMA capable adapters with RDMA disabled on their storage networks; management networks (Cluster and client) are never rated. Notes live migration over SMB without RDMA | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
-| Networking.RocePfc              | true / false | true    | Highlights RoCE adapters without priority flow control or with DCB disabled  | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
+| Networking.RocePfc              | true / false | true    | Highlights RoCE adapters without priority flow control or with DCB disabled, also when the RDMA type is derived from the driver (for example NVIDIA/Mellanox ConnectX); names live migration over SMB on such hosts  | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Networking.DcbxWilling          | true / false | true    | Highlights hosts with PFC that accept DCB settings from the switch (DCBX willing) | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Networking.DcbTrafficClass      | true / false | true    | Highlights hosts with PFC and an SMB or cluster QoS policy but no ETS traffic class for that priority | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Networking.VnicTeamMapping      | true / false | true    | Highlights RDMA host vNICs on multi-member SET switches without team mapping | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
@@ -288,8 +275,9 @@ The **Healthcheck** schema is used to toggle health checks on or off.
 | StorageS2D.VirtualDiskHealth    | true / false | true    | Highlights virtual disks that are not healthy                                | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | StorageS2D.StorageJobs          | true / false | true    | Highlights running storage jobs (repair, rebalance)                          | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | StorageS2D.HealthFaults         | true / false | true    | Highlights current faults of the cluster Health Service                      | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
-| Storage3Tier.PathRedundancy     | true / false | true    | Highlights shared disks with fewer than two paths and hosts with shared disks but without Multipath I/O | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
-| Storage3Tier.IscsiSession       | true / false | true    | Highlights iSCSI sessions that are not connected (critical) or not persistent (warning) | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
+| Storage3Tier.PathRedundancy     | true / false | true    | Highlights shared disks with fewer than two paths or not claimed by MPIO (a claimed disk with an unknown number of paths is not rated), hosts with shared disks but without Multipath I/O, and iSCSI targets that a host reaches over a single initiator network | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
+| Storage3Tier.IscsiSession       | true / false | true    | Highlights iSCSI sessions that are not connected (critical, also in the path overview) or not persistent (warning), a different number of sessions per target between the cluster nodes and an iSCSI Initiator service that does not start automatically (warning) | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
+| Storage3Tier.IscsiAdapter       | true / false | true    | Highlights iSCSI interfaces without jumbo frames (jumbo packet 1514 or IPv4 MTU 1500) and iSCSI interfaces that register their address in DNS | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | Storage3Tier.ClusterDiskState   | true / false | true    | Highlights cluster disks that failed (critical) or are not online (warning)  | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | StorageSMB.ContinuousAvailability | true / false | true | Highlights SMB shares with virtual machines that are not continuously available | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | StorageSMB.Dialect              | true / false | true    | Highlights SMB shares connected with a dialect below SMB 3.0                 | ![Critical](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FEDDD7.svg) Critical state |
@@ -307,6 +295,17 @@ The **Healthcheck** schema is used to toggle health checks on or off.
 | VirtualMachines.ConfigurationVersion | true / false | true | Highlights virtual machines with a configuration version below the host default | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 | VirtualMachines.NetworkDisconnected | true / false | true | Highlights virtual machines with network adapters that are not connected to a switch | ![Warning](https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/highlight-swatches/FFF4C7.svg) Warning state |
 
+### Report Structure
+
+The report follows the PScribo conventions used across AsBuiltReport modules, so exported documents can be processed by other tools:
+
+- With `-EnableHealthCheck`, the last section of every cluster or host is the `Health Check Summary` with one row per finding and the columns `Area`, `Severity`, `Finding` and `Recommendation` (translated in other report languages). The sections contain the same findings below the tables they highlight.
+- Tables that describe hosts have a `Host` or `Node` column with the node names as listed in `Cluster Nodes`.
+
+- All headings are numbered. Sections are never excluded from the table of contents.
+- Every table has a caption in the format `Table <n> - <Section> - <Object>`, for example `Table 3 - Cluster Nodes - CLU01`.
+- List tables contain a single object, because PScribo removes captions from list tables with more than one row.
+
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/examples.svg" alt="" width="24" height="24" align="top"> Examples
 <!-- ********** Add some examples. Use other AsBuiltReport modules as a guide. ********** -->
 
@@ -322,18 +321,13 @@ PS C:\> New-AsBuiltReport -Report Microsoft.HyperV -Target 'hv01.example.com','c
 PS C:\> New-AsBuiltReport -Report Microsoft.HyperV -Target 'cluster01.example.com' -UseInteractiveAuth -Format Html -OutputFolderPath 'C:\Reports'
 ```
 
-## Report Structure
+## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/sample-reports.svg" alt="" width="24" height="24" align="top"> Sample Reports
+Sample reports in Word and HTML format are in the [Samples](Samples) folder.
 
-The report follows the PScribo conventions used across AsBuiltReport modules, so exported documents can be processed by other tools:
+## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/known-issues.svg" alt="" width="24" height="24" align="top"> Known Issues
+- The module has been tested against Storage Spaces Direct clusters (lab and production) and standalone hosts. Clusters with shared block storage (iSCSI, Fibre Channel, SAS), SMB storage, SET, RDMA and DCB are covered by unit tests only. Feedback from such environments is welcome.
+- The SMB connections of the Hyper-V service may not be visible to the reporting session. The dialect and continuous availability of a share are then shown as `--`.
+- Text output in Windows PowerShell 5.1 may not show non-ASCII characters (for example German umlauts) correctly.
+- The date on the cover page follows the culture of the reporting machine (AsBuiltReport.Core).
 
-- With `-EnableHealthCheck`, the last section of every cluster or host is the `Health Check Summary` with one row per finding and the columns `Area`, `Severity`, `Finding` and `Recommendation` (translated in other report languages). The sections contain the same findings below the tables they highlight.
-- Tables that describe hosts have a `Host` or `Node` column with the node names as listed in `Cluster Nodes`.
-
-- All headings are numbered. Sections are never excluded from the table of contents.
-- Every table has a caption in the format `Table <n> - <Section> - <Object>`, for example `Table 3 - Cluster Nodes - CLU01`.
-- List tables contain a single object, because PScribo removes captions from list tables with more than one row.
-
-## Roadmap
-
-All planned sections are implemented. Ideas and requests are welcome as GitHub issues.
-
+Ideas and requests are welcome as GitHub issues.
