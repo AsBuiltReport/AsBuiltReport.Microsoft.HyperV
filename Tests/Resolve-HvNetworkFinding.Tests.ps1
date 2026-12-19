@@ -359,15 +359,35 @@ Describe 'Resolve-HvNetworkFinding' {
         }
 
         It 'names live migration over SMB for RoCE without PFC' {
-        $Data = New-TestNetworkData
-        $Data.Qos.PfcPriorities = @()
-        $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
-        $Result = @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -like 'RocePfc*' })
-        $Result.Check | Should -Be @('RocePfcMigration', 'RocePfcMigration')
-        $Result.Object | Should -Be @('pNIC1', 'pNIC2')
-    }
+            $Data = New-TestNetworkData
+            $Data.Qos.PfcPriorities = @()
+            $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
+            $Result = @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -like 'RocePfc*' })
+            $Result.Check | Should -Be @('RocePfcMigration', 'RocePfcMigration')
+            $Result.Object | Should -Be @('pNIC1', 'pNIC2')
+        }
 
-    It 'flags RoCE with DCB disabled on the adapter' {
+        It 'names live migration when a path on the live migration network uses RDMA' {
+            $Data = New-TestNetworkData
+            $Data.Qos.PfcPriorities = @()
+            $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
+            $Result = @(Resolve-HvNetworkFinding -NetworkData $Data -MigrationSubnet @('198.51.100.0/24') |
+                    Where-Object { $_.Check -like 'RocePfc*' })
+            $Result.Check | Should -Be @('RocePfcMigration', 'RocePfcMigration')
+        }
+
+        It 'does not name live migration when no path on the live migration network uses RDMA' {
+            $Data = New-TestNetworkData
+            $Data.Qos.PfcPriorities = @()
+            $Data.HostVnics += [PSCustomObject]@{ Name = 'LiveMigration'; SwitchName = 'ConvergedSwitch'; RdmaEnabled = 'False'; MappedAdapter = ''; IPAddresses = @('10.0.30.11/24') }
+            $Data | Add-Member -MemberType NoteProperty -Name 'MigrationPerformance' -Value 'SMB'
+            $Result = @(Resolve-HvNetworkFinding -NetworkData $Data -MigrationSubnet @('10.0.30.0/24'))
+            $Result.Check | Should -Contain 'MigrationNoRdma'
+            $Result.Check | Should -Not -Contain 'RocePfcMigration'
+            @($Result | Where-Object { $_.Check -eq 'RocePfc' }).Object | Should -Be @('pNIC1', 'pNIC2')
+        }
+
+        It 'flags RoCE with DCB disabled on the adapter' {
             $Data = New-TestNetworkData
             $Data.Adapters[0].DcbEnabled = 'False'
             @(Resolve-HvNetworkFinding -NetworkData $Data | Where-Object { $_.Check -eq 'RocePfc' }).Object | Should -Be @('pNIC1')

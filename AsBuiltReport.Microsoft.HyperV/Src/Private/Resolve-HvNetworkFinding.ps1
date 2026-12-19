@@ -33,8 +33,9 @@
         MigrationNoRdma      live migration uses SMB, but no adapter on a live migration network (MigrationSubnet)
                              has RDMA enabled; an information, not a warning
         RocePfc              RoCE adapter with RDMA enabled but without PFC or with DCB disabled on the adapter
-        RocePfcMigration     the same on a host whose live migration uses SMB, so the live migration traffic
-                             runs over RDMA on a network that is not lossless
+        RocePfcMigration     the same on a host whose live migration uses SMB over RDMA, so the live migration
+                             traffic runs over RDMA on a network that is not lossless; when a live migration
+                             network is known but none of its paths has RDMA enabled, RocePfc is reported instead
         DcbxWilling          PFC configured and the host accepts DCBX settings from the switch
         DcbTrafficClass      PFC and a QoS policy for SMB or cluster traffic exist, but no ETS traffic class
                              covers its priority (Object: SMB or Cluster)
@@ -136,11 +137,18 @@
         }
     }
 
-    if ([string]$NetworkData.MigrationPerformance -eq 'SMB' -and @($MigrationSubnet | Where-Object { $_ }).Count -gt 0) {
-        $MigrationPaths = @(@($Adapters | Where-Object { [string]$_.Status -eq 'Up' }) + $Vnics |
-                Where-Object { & $InSubnet $_ $MigrationSubnet })
-        if ($MigrationPaths.Count -gt 0 -and -not ($MigrationPaths | Where-Object { [string]$_.RdmaEnabled -eq 'True' })) {
-            [PSCustomObject]@{ Check = 'MigrationNoRdma'; Object = '' }
+    # Live migration over SMB only runs over RDMA when a path on a live migration network has RDMA enabled.
+    # Without known live migration networks, SMB live migration is assumed to use RDMA.
+    $MigrationUsesRdma = $false
+    if ([string]$NetworkData.MigrationPerformance -eq 'SMB') {
+        $MigrationUsesRdma = $true
+        if (@($MigrationSubnet | Where-Object { $_ }).Count -gt 0) {
+            $MigrationPaths = @(@($Adapters | Where-Object { [string]$_.Status -eq 'Up' }) + $Vnics |
+                    Where-Object { & $InSubnet $_ $MigrationSubnet })
+            if ($MigrationPaths.Count -gt 0 -and -not ($MigrationPaths | Where-Object { [string]$_.RdmaEnabled -eq 'True' })) {
+                $MigrationUsesRdma = $false
+                [PSCustomObject]@{ Check = 'MigrationNoRdma'; Object = '' }
+            }
         }
     }
 
@@ -148,7 +156,7 @@
     foreach ($Adapter in $Adapters) {
         if ([string]$Adapter.RdmaEnabled -eq 'True' -and [string]$Adapter.RdmaType -in '3', '4' -and
             ($PfcPriorities.Count -eq 0 -or [string]$Adapter.DcbEnabled -ne 'True')) {
-            $RoceCheck = if ([string]$NetworkData.MigrationPerformance -eq 'SMB') { 'RocePfcMigration' } else { 'RocePfc' }
+            $RoceCheck = if ($MigrationUsesRdma) { 'RocePfcMigration' } else { 'RocePfc' }
             [PSCustomObject]@{ Check = $RoceCheck; Object = [string]$Adapter.Name }
         }
     }

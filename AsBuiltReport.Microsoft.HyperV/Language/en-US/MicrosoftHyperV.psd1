@@ -902,6 +902,9 @@ GetAbrHvLiveMigration = ConvertFrom-StringData @'
     IscsiNotConnectedBP = Check the network connection to the target portals.
     IscsiNotPersistentFinding = The following iSCSI sessions are not persistent and are not restored after a restart: {0}.
     IscsiNotPersistentBP = Connect the targets as favorite (persistent) targets.
+    IscsiSharedPortalFinding = The following initiator addresses connect several sessions to the same target portal, while a target portal in the same network has no session: {0}.
+    IscsiSharedPortalItem = {0}: {1} -> {2} ({3} sessions), no session to {4}
+    IscsiSharedPortalBP = Connect the sessions of every initiator address to different target portals, usually one port of each storage controller, so that all storage ports carry load and a controller or port failure does not affect all sessions of the network. Check the persistent logins (favorite targets) of the hosts.
     ClusterDiskStateFinding = The following cluster disks are not online: {0}.
     ClusterDiskStateBP = Check the storage connectivity and the cluster events.
 '@

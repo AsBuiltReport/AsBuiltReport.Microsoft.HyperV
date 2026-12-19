@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+### Added
+
+- Health check (Storage3Tier.IscsiSession) for initiator addresses that connect several sessions to the same target portal while another target portal in the same network has no session; the shared portal and the unused portals are highlighted
+- Helpers `Resolve-HvIscsiPersistence` and `Resolve-HvIscsiPortal` with Pester tests
+
+### Fixed
+
+- iSCSI sessions restored from persistent logins (favorite targets) report IsPersistent False after a restart and raised the health check for sessions that are not persistent; the persistent logins of the host are now taken into account
+- The health check for RoCE adapters without PFC named live migration over SMB as running over RDMA, although no adapter on a live migration network had RDMA enabled; it now uses the general RoCE finding in that case
+- Failover settings showed "between 4294967295:00 and 4294967295:00" for roles that fail back immediately
+- The node comparison counted one team adapter for virtual switches without adapters (private and internal switches)
+- Disk firmware versions with control characters (binary values) are shown as a hexadecimal value instead of the printable characters only
+
 ## [1.0.0] - 2026-12-16
 
 ### Added
